@@ -48,7 +48,13 @@
   function apply(stock, data, sets) {
     const c = data.cave, code = unb64(c.code);
     const hasB2 = sets.some(s => c.b2_sets.includes(s));
-    const pay = hasB2 ? unb64(c.b2) : null;
+    const k = sets.includes("mclblob") ? "_mcl" : "";            // the payload with room for the MCL program
+    let pay = null;
+    if (hasB2) {                                        // header (0xFF until the end), the machines' code, 0xFF where the MCL program goes, the ITCM image
+      pay = new Uint8Array(c["b2_len" + k]).fill(0xff);
+      pay.set(unb64(c.b2_code), 0);
+      pay.set(unb64(c.b2_itcm), c["b2_itcm_off" + k]);
+    }
     const mainLen = c.code_o + code.length;
     const out = new Uint8Array(hasB2 ? c.b2_o + pay.length : mainLen).fill(0xff);
     out.set(stock);
@@ -67,10 +73,11 @@
       const dv = new DataView(extra.buffer);
       let sum = 0;
       for (let i = 32; i < extra.length; i += 4) sum = (sum + dv.getUint32(i, true)) >>> 0;
-      [0x21324242, 1, extra.length, sum, c.b2_itcm_off, c.b2_itcm_len, c.b2_itcm_dst, 0].forEach((w, i) => dv.setUint32(4 * i, w, true));
+      [0x21324242, 1, extra.length, sum, c["b2_itcm_off" + k], c["b2_itcm_len" + k], c["b2_itcm_dst" + k], 0].forEach((w, i) => dv.setUint32(4 * i, w, true));
       new DataView(out.buffer).setUint32(c.sum_o, sum, true);
+      out.set(extra.subarray(0, 32), c.b2_o);            // (the one-file form carries the header too)
     }
-    return { main: out.slice(0, mainLen), extra };
+    return { main: out.slice(0, mainLen), extra, full: hasB2 ? out : null };   // full = both parts as ONE file (bank 2 at its place): for units whose installer takes a big file, no loader involved
   }
 
   /* A zip (stored, no compression) of {name: Uint8Array}: one download holding BLACKBOX.bin and BBEXTRA.BIN. */

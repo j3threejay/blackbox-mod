@@ -147,6 +147,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p></details>
     <h2>Your stock file</h2>
     <p class="dim" style="margin:0">Get <b>blackbox 3.1.9</b> from <a href="https://1010music.com/downloads">1010music.com/downloads</a> and choose the <code>BLACKBOX.bin</code> inside.</p>
     <input id="f" type="file" accept=".bin">
+    <label id="onewrap" class="dim" style="display:block;margin:8px 0" hidden><input type="checkbox" id="one"> One file instead of a zip (only if your Blackbox accepts a big <code>BLACKBOX.bin</code>: about 1 MB, or 1.4 MB with MCL; if it says "unable to verify", use the zip)</label>
     <div id="status"></div>
     <div id="dl"></div>
   </div>
@@ -280,7 +281,15 @@ async function run() {
   const sel = ids(), sets = BBApply.resolve(data, sel.parts, sel.addons);
   if (BBApply.problems(data, sets).length) return say("This combination is not allowed.", "err");
   const res = BBApply.apply(stock, data, sets), out = res.main;
-  if (res.extra) {                                  // one download: both files in a zip, to unzip onto the card
+  $("onewrap").hidden = !res.extra;
+  if (res.extra && $("one").checked) {              // both parts as one file: the installer writes bank 2 itself, the loader has nothing to do
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([res.full], { type: "application/octet-stream" }));
+    a.download = "BLACKBOX.bin";
+    a.className = "btn";
+    a.textContent = "Download patched BLACKBOX.bin (one file)";
+    $("dl").appendChild(a);
+  } else if (res.extra) {                           // one download: both files in a zip, to unzip onto the card
     const z = document.createElement("a");
     z.href = URL.createObjectURL(new Blob([BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra })], { type: "application/zip" }));
     z.download = "blackbox-mod.zip";
@@ -303,6 +312,7 @@ async function run() {
   say(`Stock ${data.stock_version} confirmed. Built with ${built}.\nBLACKBOX.bin: ${out.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(out)}\n${res.extra ? `BBEXTRA.BIN: ${res.extra.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.extra)}\nUnzip it and copy BOTH files to the card root.\n` : ""}Change the boxes above and it is made again.`, "ok");
 }
 
+$("one").addEventListener("change", () => { if (stock) run(); });
 $("f").addEventListener("change", async e => {
   stock = null; $("dl").innerHTML = "";
   const file = e.target.files[0];
