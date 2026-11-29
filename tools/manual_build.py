@@ -76,18 +76,24 @@ LOOPER_SETUP = [
     it("MONITOR", "How much of the live input you hear while looping (knob 4).", (324, 350, 300, 92)),
 ]
 
-SM_STRIP = [
-    it("Track line", "The selected sample slot: track number, mode, number of slices, attack and release.", (14, 36, 360, 22)),
-    it("Sample slots 1-6", "Six sample slots. Each keeps its own sample (taken from a pad), mode and settings.", (14, 66, 214, 54)),
-    it("Octave and transpose", "-12 and +12 move the pitch an octave. The middle one shows the transpose: drag it sideways for single semitones, tap it for 0.", (233, 66, 170, 54)),
-    it("REV", "Plays everything backwards.", (428, 66, 56, 54)),
-    it("REC", "The gesture recorder: records what your fingers do, then loops it with the Blackbox clock. Three layers.", (492, 66, 60, 54)),
-    it("PLAY / STOP", "Starts and stops the recorded gesture loop (it waits for the next bar line).", (558, 66, 66, 54)),
-    it("Waveform", "The sample with its slice markers. Touch it to play (up to four fingers); how high you touch sets volume (or pitch, with YP).", (20, 134, 602, 248)),
-    it("Encoder corners", "The four knobs: ATK attack (top-left), REL release (top-right), SLICES number of slices (bottom-left), VOL volume (bottom-right).", (24, 140, 50, 18), (556, 140, 50, 18), (24, 356, 70, 18), (556, 356, 50, 18)),
-    it("Sheet tabs", "PLAY (the mode's switches), REC (the take), FX, SMPL (the sample and the mode).", (12, 453, 490, 26)),
-    it("SAVE", "Saves the mod's settings with the project: the Looper's options, DRONE-8 and Trigger2MIDI. SAMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
-]
+def sm_strip(wave, enc):
+    """The strip every SAMPLR sheet shares; the waveform and the four encoder corners are told per mode."""
+    return [
+        it("Track line", "The selected sample slot: track number, mode, number of slices, attack and release.", (14, 36, 360, 22)),
+        it("Sample slots 1-6", "Six sample slots. Each keeps its own sample (taken from a pad), mode and settings.", (14, 66, 214, 54)),
+        it("Octave and transpose", "-12 and +12 move the pitch an octave. The middle one shows the transpose: drag it sideways for single semitones, tap it for 0.", (233, 66, 170, 54)),
+        it("REV", "Plays everything backwards.", (428, 66, 56, 54)),
+        it("REC", "The gesture recorder: records what your fingers do, then loops it with the Blackbox clock. Three layers.", (492, 66, 60, 54)),
+        it("PLAY / STOP", "Starts and stops the recorded gesture loop (it waits for the next bar line).", (558, 66, 66, 54)),
+        it("Waveform", wave, (20, 134, 602, 248)),
+        it("Encoder corners", enc, (24, 140, 50, 18), (556, 140, 50, 18), (24, 356, 70, 18), (556, 356, 50, 18)),
+        it("Sheet tabs", "PLAY (the mode's switches: the manual shows each mode on its own tab, SLICE to LOOP), REC (the take), FX, SMPL (the sample and the mode).", (12, 453, 490, 26)),
+        it("SAVE", "Saves the mod's settings with the project: the Looper's options, DRONE-8 and Trigger2MIDI. SAMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
+    ]
+SM_STRIP = sm_strip("The sample with its slice markers. Touch it to play (up to four fingers); how high you touch sets volume (or pitch, with YP).",
+                    "The four knobs: ATK attack (top-left), REL release (top-right), SLICES number of slices (bottom-left), VOL volume (bottom-right).")
+SLOT = lambda i, w=84: (14 + 88 * i, 390, w, 56)
+LATCH = lambda i, t: it("LATCH", t, SLOT(i))
 SAMPLR_PLAY = SM_STRIP + [
     it("Q", "Starts slices on the grid: off, 1/4, 1/8 or 1/16. Tap to cycle.", (14, 390, 100, 56)),
     it("ONE / GATE / LOOP", "ONE plays a slice once, GATE plays it while you hold, LOOP loops it.", (108, 390, 84, 56)),
@@ -96,6 +102,35 @@ SAMPLR_PLAY = SM_STRIP + [
     it("YP", "Finger height changes the pitch instead of the volume.", (372, 390, 84, 56)),
     it("SEQ", "Plays the slices one after another from the one you press. SEQ NAT lets each slice play to its end; SEQ GRID plays one slice per grid step.", (460, 390, 84, 56)),
     it("Pattern", "The order of that sequence: up, down, up-down or random.", (548, 390, 74, 56)),
+]
+SAMPLR_TAPE = sm_strip("The sample as a tape. Touch it to put the playhead there; drag sideways for speed and direction (scratch); how high you touch sets the volume.",
+                       "The four knobs: ATK attack (top-left), REL release (top-right), VOL volume (bottom-right). Bottom-left is not used in this mode.") + [
+    LATCH(2, "The playhead keeps running after you lift your finger; touch again to stop it."),
+]
+SAMPLR_ARP = sm_strip("Every touch drops a spot on the waveform (up to eight). The steps on the grid play the spots in turn, each from its place; how high you touch sets the pitch (or the volume, with YP off).",
+                      "The four knobs: ATK attack (top-left), REL release (top-right), DIV step rate (bottom-left), VOL volume (bottom-right).") + [
+    it("SNAP", "Puts the spots on the slice starts (AUTO SLICE finds them; the slice count is set in SLICE mode).", SLOT(0)),
+    LATCH(2, "The spots stay after you lift your finger; LATCH off clears them."),
+    it("Pattern", "The order the spots play in: UP, DOWN, UP-DN, RND, or ORDER (the order you touched them). Tap to cycle.", SLOT(3)),
+    it("YP", "Finger height changes the pitch instead of the volume.", SLOT(4)),
+    it("AUTO SLICE", "Finds the hits in the sample and cuts the slices there, for SNAP.", (454, 390, 172, 56)),
+]
+SAMPLR_GRAIN = sm_strip("Finger left-right = where in the sample the cloud sits (scan position); height = grain size, 20 to 400 ms. Several fingers make several clouds.",
+                        "The four knobs: SPRAY (top-left) how much each grain's place is scattered, DRIFT (top-right) how fast the cloud moves through the sample (0 = stays), DIV (bottom-left) grain rate, VOL volume (bottom-right).") + [
+    it("SYNC / FREE", "SYNC starts grains on the grid (rate with the DIV knob); FREE starts them freely, grains per second set by the same knob.", SLOT(0)),
+    it("Contour", "The shape of each grain's volume: SINE, DOWN (ramp down), UP (ramp up) or FLAT. Tap to cycle.", SLOT(1)),
+    LATCH(2, "The clouds stay after you lift your finger; LATCH off clears them."),
+    it("RND / WARP", "How SPRAY scatters: RND picks a random place for every grain, WARP walks smoothly (and moves the stereo place too).", SLOT(3)),
+    it("Pitch pattern", "A fixed pitch walk over the notes of a chord or scale: OFF, MAJ7, MIN7, PENT, 5THS. Tap to cycle.", SLOT(4)),
+    it("SIZE", "Scales the grain size the finger height gives: SIZE 1 (as it says), 1/4 or 1/16 (down to 2 ms).", SLOT(5)),
+    it("DRY", "Lets the unprocessed sample play along with the grains, following the drift (DRIFT must not be 0): OFF, 25, 50 or 100 %.", SLOT(6, 74)),
+]
+SAMPLR_LOOP = sm_strip("The sample plays as a loop between two markers. Grab a marker in the strip along the top and drag it, or put a second finger on the waveform to set the two ends; touching plays the window, height sets the volume (or the pitch, with YP).",
+                       "The four knobs: ATK attack (top-left), REL release (top-right), VOL volume (bottom-right). Bottom-left is not used in this mode.") + [
+    it("Q", "The first start waits for the grid line; then the loop runs by itself at its own length. Off, 1/4, 1/8 or 1/16.", SLOT(0)),
+    LATCH(2, "The loop keeps playing after you lift your finger; touch again to stop."),
+    it("RESET", "Puts the loop window back to the whole sample.", SLOT(3)),
+    it("YP", "Finger height changes the pitch instead of the volume.", SLOT(4)),
 ]
 SAMPLR_REC = [
     it("UNDO", "Takes the last gesture layer off.", (14, 390, 92, 56)),
@@ -198,8 +233,12 @@ MANUAL = {
         {"id": "looper_fx", "tab": "FX", "title": "FX: filter, crunch, sends", "items": LOOPER_FX, "size": [640, 480]},
         {"id": "looper_fx2", "tab": "FX2", "title": "FX2: tape and loop tricks", "items": LOOPER_FX2, "size": [640, 480]},
         {"id": "looper_setup", "tab": "SETUP", "title": "SETUP: options", "items": LOOPER_SETUP, "size": [640, 480]}]},
-    "samplr": {"title": "SAMPLR", "intro": "Open it with SONG, right after the Looper. It plays a sample from your pads with your fingers.", "sheets": [
-        {"id": "samplr_play", "tab": "PLAY", "title": "PLAY: the mode's switches (Slicer shown)", "items": SAMPLR_PLAY, "size": [640, 480]},
+    "samplr": {"title": "SAMPLR", "intro": "Open it with SONG, right after the Looper. It plays a sample from your pads with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
+        {"id": "samplr_play", "tab": "SLICE", "title": "SLICE: cut into slices, play them with your fingers", "items": SAMPLR_PLAY, "size": [640, 480]},
+        {"id": "samplr_tape", "tab": "TAPE", "title": "TAPE: scrub it like a tape", "items": SAMPLR_TAPE, "size": [640, 480]},
+        {"id": "samplr_arp", "tab": "ARP", "title": "ARP: step through the spots you touch", "items": SAMPLR_ARP, "size": [640, 480]},
+        {"id": "samplr_grain", "tab": "GRAIN", "title": "GRAIN: a granular cloud", "items": SAMPLR_GRAIN, "size": [640, 480]},
+        {"id": "samplr_loop", "tab": "LOOP", "title": "LOOP: loop a section", "items": SAMPLR_LOOP, "size": [640, 480]},
         {"id": "samplr_rec", "tab": "REC", "title": "REC: the gesture take", "items": SAMPLR_REC, "size": [640, 480]},
         {"id": "samplr_fx", "tab": "FX", "title": "FX: filter, sends, envelope", "items": SAMPLR_FX, "size": [640, 480]},
         {"id": "samplr_smpl", "tab": "SMPL", "title": "SMPL: sample and mode", "items": SAMPLR_SMPL, "size": [640, 480]}]},
