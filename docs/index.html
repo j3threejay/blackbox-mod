@@ -149,10 +149,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p></details>
     <input id="f" type="file" accept=".bin">
     <div id="status"></div>
     <div id="dl"></div>
-    <p class="fine" id="twonote" hidden><b>"Unable to verify"?</b> Your Blackbox only takes a smaller file: use <b>2 files</b>. Copy both to the card, install <code>BLACKBOX.bin</code>, then switch on with the card in: after a few seconds the Blackbox copies <code>BBEXTRA.BIN</code> and <b>REBOOTS by itself</b>. Wait for it, leave the card in.</p>
+    <div id="twonote" hidden>
+      <p style="margin:14px 0 6px;font-size:1.15rem"><b>"Unable to verify"?</b></p>
+      <p class="fine" style="margin:0 0 8px">Your Blackbox only takes a smaller file: use 2 files. Copy both to the card and update normally. The first time, the Blackbox copies <code>BBEXTRA.BIN</code> by itself and <b>REBOOTS</b> after a few seconds: wait for it.</p>
+      <div id="dl2"></div>
+    </div>
   </div>
 
-  <p class="fine">Install: copy to the card root, update as usual (BACK + INFO at power-on). Keep your stock file to go back.</p>
+  <p class="fine">Copy to the card root and update as usual (BACK + INFO at power-on). Keep your stock file to go back.</p>
   <p class="fine">Not affiliated with or supported by 1010music; "1010music" and "Blackbox" are their trademarks. This page contains none of their firmware and only accepts your stock 3.1.9. Use at your own risk; it may affect your warranty. MIT-licensed, with third-party parts (<a href="https://github.com/viktorakos95/blackbox-mod/blob/main/THIRD_PARTY.md">notices</a>).</p>
 </main>
 <dialog id="manual" aria-label="Manual">
@@ -252,8 +256,9 @@ function box(parent, id) {
   if (ORDER.includes(id)) {
     const d = document.createElement("p");
     d.className = "desc"; d.textContent = DESC[id].split(". ")[0].replace(/\.$/, "") + ".";
+    if (id === "mcl") d.innerHTML += ' <a href="https://github.com/viktorakos95/MCL">MCL on GitHub</a>';
     parent.appendChild(d);
-    {
+    if (id !== "mcl") {
       const mb = document.createElement("button"); mb.type = "button"; mb.className = "mbtn"; mb.textContent = "Info + manual";
       mb.addEventListener("click", () => openManual(id)); parent.appendChild(mb);
     }
@@ -281,21 +286,25 @@ async function run() {
   const sel = ids(), sets = BBApply.resolve(data, sel.parts, sel.addons);
   if (BBApply.problems(data, sets).length) return say("This combination is not allowed.", "err");
   const res = BBApply.apply(stock, data, sets), out = res.main;
-  const dl = (bytes, file, label, type, primary) => {
+  const dl = (to, bytes, file, label, type) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([bytes], { type }));
     a.download = file; a.className = "btn"; a.style.marginRight = "8px";
-    if (!primary) a.style.opacity = ".8";
     a.textContent = label;
-    $("dl").appendChild(a);
+    $(to).appendChild(a);
+    return a;
   };
+  $("dl2").innerHTML = "";
   $("twonote").hidden = !res.extra;
-  if (res.extra) {                                  // one file is the default; both parts as one file: the installer writes bank 2 itself, the loader has nothing to do
-    dl(res.full, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream", true);
-    dl(BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra }), "blackbox-mod.zip", "2 files (zip)", "application/zip", false);
-  } else dl(res.main, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream", true);
+  const single = res.full || res.main;                 // one file is the default: with the machines it carries both parts (the installer writes bank 2 itself, the loader has nothing to do)
+  dl("dl", single, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream");
   const built = [VER.name ? `${VER.name} ${VER.version}` : "", ...sel.parts.filter(p => VER.machines && VER.machines[p]).map(p => `${VER.machines[p].title} ${VER.machines[p].version}`), ...(sel.parts.includes("mcl") ? ["MCL"] : [])].filter(Boolean).join(", ");
-  say(`Stock ${data.stock_version} confirmed. Built with ${built}.\nBLACKBOX.bin: ${out.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(out)}\n${res.extra ? `BBEXTRA.BIN: ${res.extra.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.extra)}\nUnzip it and copy BOTH files to the card root.\n` : ""}Change the boxes above and it is made again.`, "ok");
+  const head = `Stock ${data.stock_version} confirmed. Built with ${built}.`, tail = "\nChange the boxes above and it is made again.";
+  say(`${head}\nBLACKBOX.bin: ${single.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(single)}${tail}`, "ok");
+  if (res.extra) {                                      // the 2 files: only described once asked for
+    const two = `${head}\nBLACKBOX.bin: ${res.main.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.main)}\nBBEXTRA.BIN: ${res.extra.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.extra)}\nUnzip it and copy BOTH files to the card root.${tail}`;
+    dl("dl2", BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra }), "blackbox-mod.zip", "2 files (zip)", "application/zip").addEventListener("click", () => say(two, "ok"));
+  }
 }
 
 $("f").addEventListener("change", async e => {
