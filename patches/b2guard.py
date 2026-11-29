@@ -55,13 +55,19 @@ def _site(addr, old, new):
             return ("jump", ot | 1)
         # run the instructions the hook displaced: whole instructions, so a patch that cuts one in half (4 bytes over a 2 + 4 byte pair) replays the rest of it too
         o0 = addr - 0x08040000
-        pos = 0
+        pos, cond = 0, None
         while pos < 4:
             h1 = struct.unpack("<H", _STOCK[o0 + pos:o0 + pos + 2])[0]
-            assert h1 & 0xF800 != 0xF000 and h1 & 0xFF7F != 0xF85F and not (h1 & 0xF800 == 0x4800) and not 0xD000 <= h1 & 0xFF00 <= 0xDD00 and h1 & 0xF800 != 0xE000 and h1 & 0xF500 != 0xB100, \
+            if 0xD000 <= h1 & 0xFF00 <= 0xDD00:                  # a conditional branch (16 bit): it ends the replay and is redone as a far jump
+                imm = h1 & 0xFF
+                cond = ((h1 >> 8) & 0xF, addr + pos + 4 + 2 * (imm - 256 if imm & 0x80 else imm))
+                break
+            assert h1 & 0xF800 != 0xF000 and h1 & 0xFF7F != 0xF85F and not (h1 & 0xF800 == 0x4800) and h1 & 0xF800 != 0xE000 and h1 & 0xF500 != 0xB100, \
                 f"the instruction at {addr + pos:#x} cannot be replayed (a branch or a pc-relative load)"
             pos += 4 if h1 & 0xF800 in (0xE800, 0xF000, 0xF800) else 2
-        return ("replay", _STOCK[o0:o0 + pos], "ret" if k == "BL" else addr + pos)
+        end = pos + (2 if cond else 0)
+        assert end >= 4 or cond is None
+        return ("replay", _STOCK[o0:o0 + pos], "ret" if k == "BL" else addr + end, cond)
     w = struct.unpack("<I", new)[0]
     if B2_BASE <= (w & ~1) < B2_TOP:
         return ("jump", struct.unpack("<I", old)[0] | 1)
@@ -123,9 +129,15 @@ s_{a:08x}:
             tgt = fb[0] if fb[0] != 0x08092F5D else SYM["b2load_thunk"] | 1      # stock's file command step: the card loader looks first (src/b2load_thunk.S)
             out.append(f"    ldr r12, =0x{tgt:08x}\n    bx r12\n")
         else:
-            old, cont = fb
-            out.append("    .short " + ", ".join(f"0x{old[i] | old[i + 1] << 8:04x}" for i in range(0, len(old), 2)) + "\n")
+            old, cont, cond = fb
+            if old:
+                out.append("    .short " + ", ".join(f"0x{old[i] | old[i + 1] << 8:04x}" for i in range(0, len(old), 2)) + "\n")
+            CC = "eq ne cs cc mi pl vs vc hi ls ge lt gt le".split()
+            if cond:
+                out.append(f"    b{CC[cond[0]]} 3f\n")
             out.append("    bx lr\n" if cont == "ret" else f"    ldr r12, =0x{cont | 1:08x}\n    bx r12\n")
+            if cond:
+                out.append(f"3:  ldr r12, =0x{cond[1] | 1:08x}\n    bx r12\n")
         out.append("    .ltorg\n")
     return "".join(out)
 

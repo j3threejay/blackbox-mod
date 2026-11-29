@@ -200,7 +200,7 @@ e.uc.mem_write(TEXTP, bytes(0x60))
 starts = []
 e.w32(0x2405FFD0, 0)
 for k in range(3):
-    e.call("cpu_text_b", TEXTP, 0x080CF290)                   # the label constructors: the first runs start(), the others do not
+    e.call("cpu_text_b", TEXTP, 0x080CF290, count=30_000_000)                   # the label constructors: the first runs start(), the others do not
     starts.append(e.r32(0x2405FFD0))
 block(1000, 1000000)
 check("after cpu_boot: the first label constructor runs start() (magic set), later ones and the audio task's waits leave it alone", starts == [0x43505532] * 3 and e.r32(0x2405FFD0) == 0x43505532, [hex(v) for v in starts])

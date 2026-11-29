@@ -67,8 +67,8 @@
 </style>
 <main>
   <h1 id="title">blackbox-mod patcher</h1>
-  <p>Unofficial mod for the original 1010music Blackbox, firmware 3.1.9. Pick what you want, choose your own stock <code>BLACKBOX.bin</code>, and the patched file is made in your browser. Nothing is uploaded.</p>
-  <p class="warn">Experimental, little tested on real units. With the machines (Looper, SAMPLR, Trigger2MIDI, DRONE-8, MCL) you get <b>one zip with two files</b> in it: the patched <code>BLACKBOX.bin</code>, which any unit installs because it is only a little bigger than stock, and <code>BBEXTRA.BIN</code>, which the Blackbox copies into its own spare memory the first time it starts with the card in (it restarts once). Without <code>BBEXTRA.BIN</code> the machines simply stay out of sight and the rest works. If you get "unable to verify" or "firmware not found", copy the file to the card again, and if it still fails, install your stock file.</p>
+  <p>Unofficial mod for the original 1010music Blackbox, firmware 3.1.9. Pick what you want, choose your stock <code>BLACKBOX.bin</code>; the file is made in your browser, nothing is uploaded.</p>
+  <p class="warn">Experimental, little tested on real units. Back up your SD card first.</p>
 
   <details id="whatsnew" hidden><summary class="dim">What's new</summary><ul class="log" id="log"></ul></details>
 
@@ -149,9 +149,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p></details>
     <input id="f" type="file" accept=".bin">
     <div id="status"></div>
     <div id="dl"></div>
+    <p class="fine" id="twonote" hidden><b>"Unable to verify"?</b> Your Blackbox only takes a smaller file: use <b>2 files</b>. Copy both to the card, install <code>BLACKBOX.bin</code>, then switch on with the card in: after a few seconds the Blackbox copies <code>BBEXTRA.BIN</code> and <b>REBOOTS by itself</b>. Wait for it, leave the card in.</p>
   </div>
 
-  <p class="fine">Install: unzip (if you got a zip) and copy the file(s) to the card root and update as usual (BACK + INFO at power-on). The first start afterwards with <code>BBEXTRA.BIN</code> on the card takes a few seconds longer and the Blackbox restarts once; leave the card in until the machines show up. Keep the stock file to go back.</p>
+  <p class="fine">Install: copy to the card root, update as usual (BACK + INFO at power-on). Keep your stock file to go back.</p>
   <p class="fine">Not affiliated with or supported by 1010music; "1010music" and "Blackbox" are their trademarks. This page contains none of their firmware and only accepts your stock 3.1.9. Use at your own risk; it may affect your warranty. MIT-licensed, with third-party parts (<a href="https://github.com/viktorakos95/blackbox-mod/blob/main/THIRD_PARTY.md">notices</a>).</p>
 </main>
 <dialog id="manual" aria-label="Manual">
@@ -190,17 +191,17 @@ const DESC = {
 let VER = {}, MAN = null;
 async function openManual(id) {
   if (!MAN) { try { MAN = await (await fetch("manual.json")).json(); } catch (e) { return; } }
-  const m = MAN[id]; if (!m) return;
+  const m = MAN[id] ? { ...MAN[id], intro: DESC[id] + " " + DESC[id + "_open"] + "\n\n" + MAN[id].intro } : { title: "MCL", intro: DESC[id] + " " + DESC[id + "_open"], sheets: [] };
   const v = VER.machines && VER.machines[id] ? ` <span class="ver">v${VER.machines[id].version}</span>` : "";
   $("mtitle").innerHTML = `${m.title} manual${v}`;
-  $("mintro").textContent = m.intro;
+  $("mintro").textContent = m.intro; $("mintro").style.whiteSpace = "pre-line";
   $("mtabs").innerHTML = "";
   m.sheets.forEach((sh, i) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = sh.tab; b.setAttribute("aria-pressed", i === 0);
     b.addEventListener("click", () => { for (const x of $("mtabs").children) x.setAttribute("aria-pressed", x === b); showSheet(m, i); });
     $("mtabs").appendChild(b);
   });
-  showSheet(m, 0);
+  if (m.sheets.length) showSheet(m, 0); else $("mfig").innerHTML = "";
   $("manual").showModal();
   $("manual").scrollTop = 0;
 }
@@ -250,10 +251,10 @@ function box(parent, id) {
   parent.appendChild(l);
   if (ORDER.includes(id)) {
     const d = document.createElement("p");
-    d.className = "desc"; d.textContent = DESC[id] + " " + DESC[id + "_open"];
+    d.className = "desc"; d.textContent = DESC[id].split(". ")[0].replace(/\.$/, "") + ".";
     parent.appendChild(d);
-    if (id !== "mcl") {
-      const mb = document.createElement("button"); mb.type = "button"; mb.className = "mbtn"; mb.textContent = "Manual";
+    {
+      const mb = document.createElement("button"); mb.type = "button"; mb.className = "mbtn"; mb.textContent = "Info + manual";
       mb.addEventListener("click", () => openManual(id)); parent.appendChild(mb);
     }
     const im = document.createElement("img");
@@ -280,25 +281,19 @@ async function run() {
   const sel = ids(), sets = BBApply.resolve(data, sel.parts, sel.addons);
   if (BBApply.problems(data, sets).length) return say("This combination is not allowed.", "err");
   const res = BBApply.apply(stock, data, sets), out = res.main;
-  if (res.extra) {                                  // one download: both files in a zip, to unzip onto the card
-    const z = document.createElement("a");
-    z.href = URL.createObjectURL(new Blob([BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra })], { type: "application/zip" }));
-    z.download = "blackbox-mod.zip";
-    z.className = "btn";
-    z.style.marginRight = "8px";
-    z.textContent = "Download blackbox-mod.zip (both files)";
-    $("dl").appendChild(z);
-  }
-  for (const [file, bytes] of [["BLACKBOX.bin", res.main], ["BBEXTRA.BIN", res.extra]]) {
-    if (!bytes || res.extra) continue;               // (with the extra file the zip is the download; the two files are inside it)
+  const dl = (bytes, file, label, type, primary) => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
-    a.download = file;
-    a.className = "btn";
-    a.style.marginRight = "8px";
-    a.textContent = "Download " + (file === "BLACKBOX.bin" ? "patched " : "") + file;
+    a.href = URL.createObjectURL(new Blob([bytes], { type }));
+    a.download = file; a.className = "btn"; a.style.marginRight = "8px";
+    if (!primary) a.style.opacity = ".8";
+    a.textContent = label;
     $("dl").appendChild(a);
-  }
+  };
+  $("twonote").hidden = !res.extra;
+  if (res.extra) {                                  // one file is the default; both parts as one file: the installer writes bank 2 itself, the loader has nothing to do
+    dl(res.full, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream", true);
+    dl(BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra }), "blackbox-mod.zip", "2 files (zip)", "application/zip", false);
+  } else dl(res.main, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream", true);
   const built = [VER.name ? `${VER.name} ${VER.version}` : "", ...sel.parts.filter(p => VER.machines && VER.machines[p]).map(p => `${VER.machines[p].title} ${VER.machines[p].version}`), ...(sel.parts.includes("mcl") ? ["MCL"] : [])].filter(Boolean).join(", ");
   say(`Stock ${data.stock_version} confirmed. Built with ${built}.\nBLACKBOX.bin: ${out.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(out)}\n${res.extra ? `BBEXTRA.BIN: ${res.extra.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.extra)}\nUnzip it and copy BOTH files to the card root.\n` : ""}Change the boxes above and it is made again.`, "ok");
 }

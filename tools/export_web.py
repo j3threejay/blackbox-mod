@@ -45,23 +45,37 @@ assert len(ver) == 1 and len(app) == 1 and app[0][0] == cave.STOCK_END == BASE +
 code = app[0][2]
 sym = cave.symbols(os.path.join(ROOT, "out", "cave.elf"))
 # the payload of flash bank 2 (the machines): cave.py makes it when a set of cave.B2_SETS is in the list; its header and the sum bank 1 expects are finished by apply.js
-sys.argv = ["patch.py", "looper"]
 import importlib as _il
-cave = _il.reload(cave)
-pay = [p for p in cave.PATCHES if p[0] == cave.B2_BASE]
-assert len(pay) == 1 and cave.B2_LAYOUT
-L = cave.B2_LAYOUT
+variants = {}
+for key, argv in (("", ["patch.py", "looper"]), ("_mcl", ["patch.py", "looper", "mclblob"])):
+    if key and not have_mcl:
+        continue
+    sys.argv = argv
+    cave = _il.reload(cave)
+    pay = [p for p in cave.PATCHES if p[0] == cave.B2_BASE]
+    assert len(pay) == 1 and cave.B2_LAYOUT
+    variants[key] = (pay[0][2], cave.B2_LAYOUT)
 sys.argv = ["patch.py"]
+cave = _il.reload(cave)
+pay = [(0, 0, variants[""][0])]
+L = variants[""][1]
 data_cave = {
     "version": {"o": ver[0][0] - BASE, "hex": ver[0][2].hex()},
     "code_o": cave.STOCK_END - BASE, "code": base64.b64encode(code).decode(),
     "host_o": sym["bb_host"] - cave.STOCK_END,                                  # offsets inside `code` of the page flags (patches/cave.py)
     "hide_o": sym["bb_hide"] - cave.STOCK_END,
     "b2_sets": list(cave.B2_SETS),                                              # a set list with one of these has a payload (BBEXTRA.BIN)
-    "b2_o": cave.B2_BASE - BASE, "b2": base64.b64encode(pay[0][2]).decode(),    # the payload, header still 0xFF
+    "b2_o": cave.B2_BASE - BASE,
+    "b2_code": base64.b64encode(variants[""][0][:32 + len(open(os.path.join(ROOT, "out", "b2code.bin"), "rb").read())]).decode(),   # the payload: header (0xFF) and the machines' code,
+    "b2_itcm": base64.b64encode(open(os.path.join(ROOT, "out", "itcm2.bin"), "rb").read()).decode(),                                # their ITCM image; apply.js lays them out (the length and place of the ITCM image depend on MCL)
+    "b2_len": variants[""][1]["length"],
     "b2_itcm_off": L["itcm_off"], "b2_itcm_len": L["itcm_len"], "b2_itcm_dst": L["itcm_dst"],
     "sum_o": sym["b2_expect_sum"] - BASE,                                       # where bank 1 keeps the sum of the payload it expects
 }
+for key, (pb, lay) in variants.items():
+    if key:      # the payload with the MCL program's room (patches/cave.py): mclblob writes the blob
+        data_cave["b2_len" + key] = lay["length"]
+        data_cave["b2_itcm_off" + key], data_cave["b2_itcm_len" + key], data_cave["b2_itcm_dst" + key] = lay["itcm_off"], lay["itcm_len"], lay["itcm_dst"]
 reg = json.load(open(os.path.join(ROOT, "docs", "combos.json")))
 tested = {k: {"status": e["status"], "scope": e.get("scope", "full"), "tests": len(e.get("tests", {})), "date": e["tested_at"], "rev": e["source_rev"]}
           for k, e in reg["combos"].items() if e["status"] == "pass"}

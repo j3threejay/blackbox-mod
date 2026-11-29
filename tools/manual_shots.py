@@ -22,7 +22,7 @@ C.ensure_cave()
 C.build(C.resolve(["all"]))
 img = os.path.join(ROOT, "out", "combos", "all", "BLACKBOX.bin")
 os.makedirs(os.path.join(ROOT, "out", "combos", "all"), exist_ok=True)
-shutil.copy2(os.path.join(ROOT, "out", "+".join(C.resolve(["all"])), "BLACKBOX.bin"), img)
+shutil.copy2(os.path.join(ROOT, "out", "+".join(C.resolve(["all"])), "FULL.bin"), img)      # (FULL.bin: bank 1 and the payload, as the unit sees them)
 sets = C.resolve(["all"])
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
@@ -55,6 +55,9 @@ samplr = src[:a].replace("vals = [(start + i) / LENF if 0 <= start + i < LENF el
 samplr += '''
 idle_save()
 draw(0); snap("samplr_play")
+for m_, name in ((1, "samplr_tape"), (2, "samplr_arp"), (3, "samplr_grain"), (4, "samplr_loop")):     # the PLAY sheet of each other mode
+    e.call("samplr_set_mode", m_); draw(0); snap(name)
+e.call("samplr_set_mode", 0)
 for sheet, name in ((1, "samplr_rec"), (2, "samplr_fx"), (3, "samplr_smpl")):
     e.uc.mem_write(PAGE + 18, struct.pack("<H", sheet)); draw(0); snap(name)
 '''
