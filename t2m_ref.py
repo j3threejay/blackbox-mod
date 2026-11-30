@@ -1,5 +1,5 @@
 """Reference for src/t2m.c: the Trigger2MIDI detector, transcribed line for line from the gen~ codebox in
-viktorakos95/trigger2midi (max/SPD_Trigger2MIDI_gen_codebox_FIXED_20260930.txt), in double precision as gen~ runs it.
+vctrvctr/trigger2midi (max/SPD_Trigger2MIDI_gen_codebox_FIXED_20260930.txt), in double precision as gen~ runs it.
 
 Nothing here is optimised or reorganised: the per-sample exp() and log() stay, the state names and the order of the
 statements are the codebox's. Outputs that only feed Max print / display objects (env, crossing and accept times,

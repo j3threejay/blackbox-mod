@@ -13,7 +13,7 @@ Status: **the page is built** (`docs/index.html`, data from `python3 tools/expor
 - What is tested: see `docs/patch-sets.md` and `docs/combos.json`. Every part subset (MCL included since the 5.10+ blob) is built, wiring-checked and run through the hook-sensitive
   tests, with and without every add-on; the presets and the single parts run the whole suite; `test_pages.py` covers the page logic of all 32 mask / MCL
   combinations. The ~480 add-on subsets are not each run: they differ only by independent hook sets whose tests do not depend on the other hooks.
-- MCL combinations are tested with the real MCL 5.10+ blob (`tools/mcl/build_mcl.sh` from the fork's branch, viktorakos95/MCL
+- MCL combinations are tested with the real MCL 5.10+ blob (`tools/mcl/build_mcl.sh` from the fork's branch, vctrvctr/MCL
   `claude/md-machine-names-chromatic-b2oaz9`): all 33 pass (`all+mcl` at full scope, the parts subsets at the fast scope), recorded in `docs/combos.json`.
 
 ## Data and logic (built)

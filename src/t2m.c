@@ -2,7 +2,7 @@
  * Trigger2MIDI on the Blackbox. Original 1010music Blackbox, firmware 3.1.9.
  *
  * Drum trigger detection on the audio input with MIDI notes / CCs out: a port of the gen~ codebox in
- * viktorakos95/trigger2midi (max/SPD_Trigger2MIDI_gen_codebox_FIXED_20260930.txt) and the Max objects around it.
+ * vctrvctr/trigger2midi (max/SPD_Trigger2MIDI_gen_codebox_FIXED_20260930.txt) and the Max objects around it.
  * t2m_ref.py is the codebox transcribed line for line; test_t2m.py runs both on the same signals and requires the same
  * MIDI out, event for event and sample for sample.
  *

@@ -3,7 +3,7 @@
 Branch `claude/intelligent-knuth-7z36c9` (blackbox-mod), rebased on the SAMPLR agent's `claude/looper-feasibility-assessment-x23tg3`
 (up to its build 31). Another agent works on SAMPLR in the same repo: keep edits to shared files (`src/looper.c`,
 `src/looper_page.c`, `build.sh`) to a few lines, fetch and rebase before every push, never force over their branch.
-trigger2midi (viktorakos95/trigger2midi) has the Max patch the detector was ported from; it is only read.
+trigger2midi (vctrvctr/trigger2midi) has the Max patch the detector was ported from; it is only read.
 
 ## Setup in a fresh session
 - Stock firmware is not committed. Download https://1010music.com/wp-content/uploads/2026/07/blackbox-3.1.9.zip, extract
@@ -41,7 +41,7 @@ trigger2midi (viktorakos95/trigger2midi) has the Max patch the detector was port
    so the same SD card can be used in both (MCL's own project / grid file formats, FAT card).
 3. It must be a "wardog": it can never glitch the audio, lose a message, or corrupt the card; the rest of the mod must keep working.
 
-What I know (read from github.com/viktorakos95/MCL, master, fork of jmamma/MCL, BSD-style licence, 254 .cpp files):
+What I know (read from github.com/vctrvctr/MCL, master, fork of jmamma/MCL, BSD-style licence, 254 .cpp files):
 - `platformio.ini` has envs `tbd` / `rp2350` (Dada TBD-16: RP2350 with its own screen, buttons, 2 MIDI UARTs + USB MIDI host,
   SD) next to the AVR ones. Hardware layers: `src/platform/{avr,rp2040,desktop,wasm}`; the rp2040 one is ~5,000 lines (MidiUart,
   GUI_hardware, LED, oled, irqs, platform.h). A `blackbox` layer would be a new one. MCL's screen is 128x32.

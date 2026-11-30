@@ -1,6 +1,6 @@
 # MCL on the modded Blackbox: first-step plan
 
-Scope: full MCL (viktorakos95/MCL, fork of jmamma/MCL) minus everything that needs a second MIDI port or USB host.
+Scope: full MCL (vctrvctr/MCL, fork of jmamma/MCL) minus everything that needs a second MIDI port or USB host.
 Sources: `docs/handoff.md`, `docs/midi-in-notes.md`, `docs/clock-findings.md` (all on `claude/intelligent-knuth-7z36c9`), `docs/looper-notes.md`,
 `docs/samplr-research.md`, and the MCL tree (`src/platform/*`, `src/mcl/*`, read at depth 1).
 Tags: [Certain] read from code or measured, [Likely] inferred, [Unknown] not mapped. Nothing here has run on hardware yet.

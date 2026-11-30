@@ -105,7 +105,7 @@
 
   <div class="box">
     <h2>Parts</h2><div id="parts"></div>
-    <details id="mclnotice" hidden><summary class="dim">MCL licence notice</summary><p class="fine" style="white-space:pre-line">MCL is © Justin Mammarella, Yatao Li and Manuel Odendahl (fork: viktorakos95/MCL), used under this licence:\n\nCopyright 2020, Justin Mammarella &lt;jmamma@gmail.com>
+    <details id="mclnotice" hidden><summary class="dim">MCL licence notice</summary><p class="fine" style="white-space:pre-line">MCL is © Justin Mammarella, Yatao Li and Manuel Odendahl (fork: vctrvctr/MCL), used under this licence:\n\nCopyright 2020, Justin Mammarella &lt;jmamma@gmail.com>
                 Yatao Li &lt;yatao.li@live.com>
                 Manuel Odendahl &lt;wesen@ruinwesen.com>
 
@@ -157,7 +157,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p></details>
   </div>
 
   <p class="fine">Copy to the card root and update as usual (BACK + INFO at power-on). Keep your stock file to go back.</p>
-  <p class="fine">Not affiliated with or supported by 1010music; "1010music" and "Blackbox" are their trademarks. This page contains none of their firmware and only accepts your stock 3.1.9. Use at your own risk; it may affect your warranty. MIT-licensed, with third-party parts (<a href="https://github.com/viktorakos95/blackbox-mod/blob/main/THIRD_PARTY.md">notices</a>).</p>
+  <p class="fine">Not affiliated with or supported by 1010music; "1010music" and "Blackbox" are their trademarks. This page contains none of their firmware and only accepts your stock 3.1.9. Use at your own risk; it may affect your warranty. MIT-licensed, with third-party parts (<a href="https://github.com/vctrvctr/blackbox-mod/blob/main/THIRD_PARTY.md">notices</a>).</p>
 </main>
 <dialog id="manual" aria-label="Manual">
   <div id="mhead"><h2 id="mtitle"></h2><button id="mclose" type="button">Close</button></div>
@@ -256,7 +256,7 @@ function box(parent, id) {
   if (ORDER.includes(id)) {
     const d = document.createElement("p");
     d.className = "desc"; d.textContent = DESC[id].split(". ")[0].replace(/\.$/, "") + ".";
-    if (id === "mcl") d.innerHTML += ' <a href="https://github.com/viktorakos95/MCL">MCL on GitHub</a>';
+    if (id === "mcl") d.innerHTML += ' <a href="https://github.com/vctrvctr/MCL">MCL on GitHub</a>';
     parent.appendChild(d);
     if (id !== "mcl") {
       const mb = document.createElement("button"); mb.type = "button"; mb.className = "mbtn"; mb.textContent = "Info + manual";

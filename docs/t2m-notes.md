@@ -1,6 +1,6 @@
 # Trigger2MIDI on the Blackbox
 
-Goal: the drum trigger detector of viktorakos95/trigger2midi (the Max / gen~ patch the iPad ran) inside the Blackbox:
+Goal: the drum trigger detector of vctrvctr/trigger2midi (the Max / gen~ patch the iPad ran) inside the Blackbox:
 the two audio inputs as two trigger pads, MIDI notes / CCs out over TRS or USB, no iPad.
 
 ## Done: the detector (this step)

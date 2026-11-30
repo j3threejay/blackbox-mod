@@ -1,6 +1,6 @@
 # Handoff to the DRONE-8 agent (from the looper / SAMPLR branch)
 
-Repository `viktorakos95/blackbox-mod`. This branch: `claude/looper-feasibility-assessment-x23tg3` (head at the time of writing: build 96,
+Repository `vctrvctr/blackbox-mod`. This branch: `claude/looper-feasibility-assessment-x23tg3` (head at the time of writing: build 96,
 commit `23e628e`). Your branch `claude/lucid-faraday-4nlh1w` was last merged here at 3.1.AN (`9c46c54`). **Merge this branch into yours
 first**: a lot changed in `src/lira.c`, `src/lira_pad.c`, `src/lira_ui.inc` since then (listed below), and the player is on build 96.
 
