@@ -1,16 +1,16 @@
 {
  "name": "blackbox-mod patcher",
- "version": "1.8",
+ "version": "1.9",
  "machines": {
   "looper": {
    "title": "Looper",
-   "version": "1.1",
-   "code_hash": "89ecc533d7e88baf"
+   "version": "1.2",
+   "code_hash": "6a69cc363d3c78ba"
   },
   "samplr": {
    "title": "SAMPLR",
-   "version": "1.1",
-   "code_hash": "45c8ecd28e0b1b4d"
+   "version": "1.2",
+   "code_hash": "dd492b51334d88ca"
   },
   "drone": {
    "title": "DRONE-8",
@@ -24,6 +24,24 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-11-30",
+   "component": "patcher",
+   "version": "1.9",
+   "text": "The SAMPLR page draws the LIVE source (FREEZE button, waveform redrawn about 19 times a second while it shows)"
+  },
+  {
+   "date": "2026-11-30",
+   "component": "looper",
+   "version": "1.2",
+   "text": "Keeps 36 more pool blocks (about 6 % of the sample cache) for SAMPLR's live input"
+  },
+  {
+   "date": "2026-11-30",
+   "component": "samplr",
+   "version": "1.2",
+   "text": "New sample source LIVE (last in the list): the input as a sample, the last 5.9 s, with the waveform scrolling by; every mode plays it, a finger that stays hears the input go by; FREEZE stops taking the input"
+  },
   {
    "date": "2026-11-27",
    "component": "looper",
@@ -115,5 +133,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "fa00dcb1dd1e14ad"
+ "code_hash": "fc93a44d804cc952"
 }

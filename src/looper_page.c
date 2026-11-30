@@ -1292,6 +1292,11 @@ static void draw_footer(const struct lay *L)
 /* ---- the SAMPLR page: the sample's waveform on top (touch it), below it two rows of big buttons that depend on the sheet picked in the footer:
  * PLAY (the mode and its switches), SAMPLE (which sample, transpose), GESTURE (the take recorder). */
 #define SM_W 300                                                  /* waveform: SM_COLS columns of 2 px */
+/* A frame of the sample's -> a pixel across the waveform (LIVE: the reader's frames start lrem before the screen's left edge). */
+static int sm_px(const struct sm *s, int32_t p)
+{
+    return (p - (s->id == SM_LIVE ? s->sc->lrem : 0)) / (s->len / SM_W + 1);
+}
 #define SM_BH 28
 static void sm_geom(int *wx, int *wy, int *wh, int *ty, int *r1)
 {
@@ -1431,7 +1436,7 @@ static void draw_samplr(void)
         for (int f = SM_LTBASE; f < SM_LTBASE + SM_LATV; f++) {      /* latched slice loops */
             struct smvoice *v = &s->v[f];
             if (v->on && v->vmode == SM_SLICER)
-                vline(wx + (v->ipos / (s->len / SM_W + 1) >= SM_W ? SM_W - 1 : v->ipos / (s->len / SM_W + 1)), wy, wh, pool_colour[f - SM_LTBASE]);
+                vline(wx + (sm_px(s, v->ipos) >= SM_W ? SM_W - 1 : sm_px(s, v->ipos) < 0 ? 0 : sm_px(s, v->ipos)), wy, wh, pool_colour[f - SM_LTBASE]);
         }
         for (int f = 0; f < SM_NV; f++) {                       /* the fingers, and the gesture layers' replayed fingers (SM_LBASE on) */
             if (f == SM_VOICES)
@@ -1441,7 +1446,7 @@ static void draw_samplr(void)
             if (s->mode == SM_GRAIN && v->g_on)
                 x = v->g_centre / (s->len / SM_W + 1);
             else if (s->mode != SM_ARP && s->mode != SM_GRAIN && (v->on || v->env > 0.f))
-                x = v->ipos / (s->len / SM_W + 1);
+                x = sm_px(s, v->ipos);
             if (x >= 0) {
                 x = x >= SM_W ? SM_W - 1 : x;
                 int col = s->mode == SM_GRAIN || f >= SM_LBASE ? sm_vcol(f) : C_WHITE;
@@ -1644,6 +1649,8 @@ static void draw_samplr(void)
         text_c(41, r1 + (SM_BH - 8) / 2, 108, nm[0] ? nm : "-", C_LIGHT, 1);
         sm_button(151, r1, 36, ">", 0);
         sm_button(189, r1, 56, iq_name[s->iq % 3], 0);
+        if (s->id == SM_LIVE)                                     /* LIVE: stop taking the input (what is on the screen stays, and plays like a sample) */
+            sm_button(247, r1, 62, samplr_live_frozen() > 0 ? "FROZEN" : "FREEZE", samplr_live_frozen() > 0);
     }
 }
 
@@ -1798,6 +1805,8 @@ static int sm_touch(int kind, int id, int x, int d)
                 samplr_select(1);
             else if (x >= 189 && x < 245)
                 samplr_cycle(10);
+            else if (x >= 247 && x < 311 && s && s->id == SM_LIVE)
+                samplr_live_freeze();
         }
         P->sig = 0;
         return 1;
@@ -2025,7 +2034,7 @@ void looper_page_poke(uint8_t *view)
         P->sig = 0;
     }
     /* (SAMPLR's page is the heaviest to draw: it is looked at every other poke, ~9 a second, and redrawn only when something on it moved) */
-    if ((P->mode == M_SMPLR && (looper_ticks() % 20u)) ? ++P->force >= 40 : (signature() != P->sig || ++P->force >= 40)) {
+    if ((P->mode == M_SMPLR && (looper_ticks() % 20u) && !(samplr() && samplr()->id == SM_LIVE)) ? ++P->force >= 40 : (signature() != P->sig || ++P->force >= 40)) {
         dirty(view);
         /* With the stock screen dropped (full screen) nothing else asks the GUI for a draw pass: post our own message,
          * handled in the GUI task by looper_app_msg. One in flight at a time. */

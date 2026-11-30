@@ -124,7 +124,7 @@ check("one pad sample found", sm(7, "B") == 1 and sm(0x38, "i") == 5 or True)
 e.call("samplr")
 off_id = None
 # struct sm: magic 0, mode 4, gate 5, nslice 6, npads 7, sel 8, ov_ok 9, mono 10, pad_row 12.., pad_col 28.., pad_id 44.., id 76
-check("pads: 1", sm(7, "B") == 1, sm(7, "B"))
+check("pads: 1, and LIVE after it", sm(7, "B") == 2, sm(7, "B"))
 check("selected id 5", sm(OFF["id"], "i") == 5, sm(OFF["id"], "i"))
 check("length read from the slot", sm(OFF["len"], "i") == LENF, sm(OFF["len"], "i"))
 ovmin, ovmax = 0x0, 0x0
