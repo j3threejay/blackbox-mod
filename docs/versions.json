@@ -5,12 +5,12 @@
   "looper": {
    "title": "Looper",
    "version": "1.2",
-   "code_hash": "6a69cc363d3c78ba"
+   "code_hash": "4d17b6be16b7fc8d"
   },
   "samplr": {
    "title": "SAMPLR",
    "version": "1.2",
-   "code_hash": "dd492b51334d88ca"
+   "code_hash": "88e37c6c63a3790c"
   },
   "drone": {
    "title": "DRONE-8",
@@ -34,13 +34,13 @@
    "date": "2026-11-30",
    "component": "looper",
    "version": "1.2",
-   "text": "Keeps 36 more pool blocks (about 6 % of the sample cache) for SAMPLR's live input"
+   "text": "Keeps 56 more pool blocks (about 9 % of the sample cache) for SAMPLR's live input"
   },
   {
    "date": "2026-11-30",
    "component": "samplr",
    "version": "1.2",
-   "text": "New sample source LIVE (last in the list): the input as a sample, the last 5.9 s, with the waveform scrolling by; every mode plays it, a finger that stays hears the input go by; FREEZE stops taking the input"
+   "text": "New sample source LIVE (last in the list): the input as a sample, the last 9.4 s, with the waveform scrolling by (zoomed to the loudest part); every mode plays it, a finger that stays hears the input go by; FREEZE stops taking the input; the input is only recorded while a track plays LIVE. The volume, attack and release are no longer recorded in gestures"
   },
   {
    "date": "2026-11-27",
@@ -133,5 +133,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "fc93a44d804cc952"
+ "code_hash": "daff3b740cd4ad4e"
 }

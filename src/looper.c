@@ -91,7 +91,7 @@ void looper_page_boot(void);
 #define AREAS          (LOOPER_TRACKS + 1)        /* the four tracks, then the undo track */
 #define UNDO_AREA      LOOPER_TRACKS
 #define FX_ENTRIES     6
-#define LIVE_ENTRIES   36               /* SAMPLR's live input: 36 entries of 8192 float frames, stereo = 6.1 s (the entries below SAMPLR's track entries FIRST_ENTRY - 1 and - 2) */
+#define LIVE_ENTRIES   56               /* SAMPLR's live input: 56 entries of 8192 float frames, stereo = 9.6 s (the entries below SAMPLR's track entries FIRST_ENTRY - 1 and - 2; samplr.h SM_LIVE_NB) */
 #define LIVE_FIRST     (FIRST_ENTRY - 3)
 #define TOTAL_ENTRIES  (AREAS * TRACK_ENTRIES + FX_ENTRIES)
 #define FIRST_ENTRY    (POOL_ENTRIES - TOTAL_ENTRIES)      /* 384: inside the range step 2 used on hardware */

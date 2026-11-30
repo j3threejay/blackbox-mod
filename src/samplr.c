@@ -27,6 +27,7 @@ static inline int lat_of(const struct sm *s, int mode)
 }
 static void loop_window(struct sm *s, int fxa, int fxb);
 static void live_overview(struct sm *s);
+static void live_start(struct smscr *sc);
 static inline int is_live(const struct sm *s)
 {
     return s->id == SM_LIVE;
@@ -340,18 +341,8 @@ static void choose(struct sm *s, int k)
         s->hz = 48000;
         s->mono = 0;
         s->ratio = 1.f;
-        if (!s->sc->lon) {                                        /* the first time since power-on: from now on the input is kept (the last 5.9 s are always there) */
-            s->sc->lon = 1;
-            s->sc->lfrz = 0;
-            s->sc->lA = 0;
-            s->sc->lcnt = 0;
-            s->sc->lmn = s->sc->lmx = 0.f;
-            s->sc->lbase = -((SM_LIVE_LEN + 8191) & ~8191);
-            s->sc->lrem = -SM_LIVE_LEN - s->sc->lbase;                /* (the screen's left edge is SM_LIVE_LEN before frame 0 of the input) */
-            s->sc->ljump = 0;
-            for (int i = 0; i < 160; i++)
-                s->sc->lbn[i] = s->sc->lbx[i] = 0.f;
-        }
+        if (!s->sc->lon)                                          /* the input is kept from now on, while a track plays LIVE (samplr_run) */
+            live_start(s->sc);
     } else if (s->npads && s->pad_id[k] != SM_LIVE && sample_info(s->pad_id[k], &s->len, &s->hz, &ch)) {
         s->id = s->pad_id[k];
         s->mono = ch < 2;
@@ -1400,7 +1391,7 @@ static void gest_capture_held(struct sm *s, int L)
 static void rec_param(struct sm *s, int pid)
 {
     struct smgest *G = s->gest;
-    if (!G || s->g_rec < 0 || !s->g_run)
+    if (!G || s->g_rec < 0 || !s->g_run || pid == 0 || pid == 4 || pid == 5)      /* (the volume, the attack and the release are not part of a gesture) */
         return;
     int L = s->g_rec;
     int32_t pos = s->g_pos < 0 ? 0 : s->g_pos;
@@ -1726,14 +1717,29 @@ int looper_grid_index(float beats, float sph, int n);
  * screen's left edge is at q = sc->lrem. A position goes screen -> buffer (+ lrem) when a note starts, a grain is born or a slice starts over, and then runs
  * on with the sound; when lbase moves on (every 8192 frames) the playing cursors move back by that much (live_shift). A finger that stays where it is hears the
  * input going by (a note that starts again, a new grain); a note that plays on keeps its place in the sound. ---- */
-static inline int8_t live_q(float x)                              /* a peak for the waveform: full height at 2 / 3 of full scale */
+static inline int8_t live_q(float x)                              /* a peak for the waveform: -127..127 = full scale (the page scales it up, see live_overview) */
 {
-    x *= 190.f;
+    x *= 127.f;
     return (int8_t)(x < -127.f ? -127.f : x > 127.f ? 127.f : x);
 }
 
 #define LIVE_WRAP 1000000000u                                     /* the frame count is brought back by a whole number of rings after ~5.8 h */
-#define LIVE_RING (SM_LIVE_NB * 8192 * 3000)
+#define LIVE_RING (SM_LIVE_NB * 8192 * 1875)                      /* (a whole number of rings, and of bins, and of 160 bins: the buffer and the waveform stay as they are) */
+
+/* The input is kept from the moment a track plays LIVE until none does (then nothing is recorded, it costs no time); it starts from nothing. */
+static void live_start(struct smscr *sc)
+{
+    sc->lon = 1;
+    sc->lfrz = 0;
+    sc->lA = 0;
+    sc->lcnt = 0;
+    sc->lmn = sc->lmx = 0.f;
+    sc->lbase = -((SM_LIVE_LEN + 8191) & ~8191);
+    sc->lrem = -SM_LIVE_LEN - sc->lbase;                          /* (the screen's left edge is SM_LIVE_LEN before frame 0 of the input) */
+    sc->ljump = 0;
+    for (int i = 0; i < 160; i++)
+        sc->lbn[i] = sc->lbx[i] = 0;
+}
 
 /* Once per block, first: take the input into the ring, bin its peaks for the waveform, and work out where the screen's left edge is. */
 static void live_block(struct smscr *sc, int n)
@@ -1747,31 +1753,42 @@ static void live_block(struct smscr *sc, int n)
         const float *il = 0, *ir = 0;
         if (!looper_input(&il, &ir, n))
             il = ir = 0;
-        for (int i = 0; i < n;) {
+        for (int i = 0; i < n;) {                                 /* (in pieces that end at the ring's block ends and the bins' ends: no test inside) */
             uint32_t a = sc->lA;
-            int off = (int)(a & 8191u), m = 8192 - off;
+            int off = (int)(a & 8191u), m = 8192 - off, bl_ = SM_LIVE_BIN - (int)sc->lcnt;
             m = m > n - i ? n - i : m;
-            float *L = looper_live_buf((int)((a >> 13) % SM_LIVE_NB), 0), *R = looper_live_buf((int)((a >> 13) % SM_LIVE_NB), 1);
-            if (!L || !R) {
+            m = m > bl_ ? bl_ : m;
+            float *L0 = looper_live_buf((int)((a >> 13) % SM_LIVE_NB), 0), *R0 = looper_live_buf((int)((a >> 13) % SM_LIVE_NB), 1);
+            if (!L0 || !R0) {
                 sc->lon = 0;
                 return;
             }
-            for (int j = 0; j < m; j++) {
-                float l = il ? il[i + j] : 0.f, r = ir ? ir[i + j] : 0.f;
-                l = l > -8.f && l < 8.f ? l : 0.f;                /* (a number, and not a wild one) */
-                r = r > -8.f && r < 8.f ? r : 0.f;
-                L[off + j] = l;
-                R[off + j] = r;
-                float x = (l + r) * .5f;
-                sc->lmn = x < sc->lmn ? x : sc->lmn;
-                sc->lmx = x > sc->lmx ? x : sc->lmx;
-                if (++sc->lcnt >= (uint32_t)SM_LIVE_BIN) {
-                    unsigned b = (a + (uint32_t)j + 1u) / (uint32_t)SM_LIVE_BIN - 1u;
-                    sc->lbn[b % 160u] = live_q(sc->lmn);
-                    sc->lbx[b % 160u] = live_q(sc->lmx);
-                    sc->lmn = sc->lmx = 0.f;
-                    sc->lcnt = 0;
+            float *L = L0 + off, *R = R0 + off;
+            float mn = sc->lmn, mx = sc->lmx;
+            if (il) {
+                for (int j = 0; j < m; j++) {
+                    float l = __builtin_fminf(__builtin_fmaxf(il[i + j], -8.f), 8.f), r = __builtin_fminf(__builtin_fmaxf(ir[i + j], -8.f), 8.f);   /* (not a wild number) */
+                    L[j] = l;
+                    R[j] = r;
+                    float x = (l + r) * .5f;
+                    mn = __builtin_fminf(mn, x);
+                    mx = __builtin_fmaxf(mx, x);
                 }
+            } else {
+                for (int j = 0; j < m; j++)
+                    L[j] = R[j] = 0.f;
+                mn = __builtin_fminf(mn, 0.f);
+                mx = __builtin_fmaxf(mx, 0.f);
+            }
+            sc->lmn = mn;
+            sc->lmx = mx;
+            sc->lcnt += (uint32_t)m;
+            if (sc->lcnt >= (uint32_t)SM_LIVE_BIN) {
+                unsigned b = (a + (uint32_t)m) / (uint32_t)SM_LIVE_BIN - 1u;
+                sc->lbn[b % 160u] = live_q(sc->lmn);
+                sc->lbx[b % 160u] = live_q(sc->lmx);
+                sc->lmn = sc->lmx = 0.f;
+                sc->lcnt = 0;
             }
             sc->lA = a + (uint32_t)m;
             i += m;
@@ -1826,6 +1843,8 @@ static void live_overview(struct sm *s)
 {
     struct smscr *sc = s->sc;
     unsigned nb = sc->lA / (uint32_t)SM_LIVE_BIN;
+    int8_t lo_[SM_COLS], hi_[SM_COLS];
+    int pk = 8;                                                   /* the loudest column sets the height (never more than 16 x: quiet hiss is not blown up) */
     for (int c = 0; c < SM_COLS; c++) {
         int b = (int)nb - (SM_COLS - 1 - c);
         int8_t lo = 0, hi = 0;
@@ -1836,8 +1855,14 @@ static void live_overview(struct sm *s)
             lo = sc->lbn[(unsigned)b % 160u];
             hi = sc->lbx[(unsigned)b % 160u];
         }
-        s->ov[0][c] = lo;
-        s->ov[1][c] = hi;
+        lo_[c] = lo;
+        hi_[c] = hi;
+        pk = -lo > pk ? -lo : pk;
+        pk = hi > pk ? hi : pk;
+    }
+    for (int c = 0; c < SM_COLS; c++) {
+        s->ov[0][c] = (int8_t)(lo_[c] * 127 / pk);
+        s->ov[1][c] = (int8_t)(hi_[c] * 127 / pk);
         s->ofill[c] = 1;
     }
     s->filled = SM_COLS;
@@ -2957,6 +2982,17 @@ int samplr_run(float *bl, float *br, int n, float **snd)
     int fed = 0;
     s->sc->gnow = s->sc->gacc;
     s->sc->gacc = 0;
+    {   /* LIVE: the input is kept while a track plays it */
+        int want = 0;
+        for (int t = 0; t < SM_TRACKS && !want; t++) {
+            struct sm *q = t ? trk_get(t, 0) : s;
+            want = q && is_live(q);
+        }
+        if (want && !s->sc->lon && looper_live_ok())
+            live_start(s->sc);
+        else if (!want)
+            s->sc->lon = 0;
+    }
     live_block(s->sc, n);                                         /* LIVE: this block of the input into the ring */
     {   /* Quality steps (1 grains use linear interpolation, 2 and one channel, and all voices linear, 3 half the grain rate and 24 grains in all, 4 12, 5 6),
          * slow: from the whole task's load averaged over ~0.5 s (looper.c) against this engine's mark (the lower its rank, the lower the mark; the page

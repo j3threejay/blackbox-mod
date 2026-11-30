@@ -1646,7 +1646,7 @@ static void draw_samplr(void)
             nm[16] = '~';
             nm[17] = 0;
         }
-        text_c(41, r1 + (SM_BH - 8) / 2, 108, nm[0] ? nm : "-", C_LIGHT, 1);
+        text_c(41, r1 + (SM_BH - 8) / 2, 108, nm[0] ? nm : "-", s->id == SM_LIVE ? C_PINK : C_LIGHT, 1);      /* (LIVE in the raspberry of the selection) */
         sm_button(151, r1, 36, ">", 0);
         sm_button(189, r1, 56, iq_name[s->iq % 3], 0);
         if (s->id == SM_LIVE)                                     /* LIVE: stop taking the input (what is on the screen stays, and plays like a sample) */

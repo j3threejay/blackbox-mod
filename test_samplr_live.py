@@ -1,4 +1,4 @@
-"""SAMPLR's LIVE source under Unicorn (setup as test_samplr.py): the input goes into a ring of 36 pool entries, the pad list gets LIVE last, a tape finger that stays
+"""SAMPLR's LIVE source under Unicorn (setup as test_samplr.py): the input goes into a ring of 56 pool entries, the pad list gets LIVE last, a tape finger that stays
 where it is hears the input go by at a constant lag (across the ring's block moves), the waveform scrolls, FREEZE stops the input, and a grain cloud on a
 fixed screen place reads newer sound as time goes on.
 Stubbed as test_samplr.py. NOT checked: the page's looks, CPU on the chip, a real input."""
@@ -9,7 +9,7 @@ import sys
 v4 = open("test_looper_v4.py").read().split("def flat2")[0]
 v4 = v4.replace("""        else:
             e.w32(ENGINE + 0x1C * i + 4, 0x30030000)
-            e.w32(ENGINE + 0x1C * i + 8, 0x30030000)""", """        elif FIRST - 38 <= i < FIRST - 2:                  # SAMPLR's live entries: a buffer of their own each (left and right)
+            e.w32(ENGINE + 0x1C * i + 8, 0x30030000)""", """        elif FIRST - 58 <= i < FIRST - 2:                  # SAMPLR's live entries: a buffer of their own each (left and right)
             k = FIRST - 3 - i
             e.w32(ENGINE + 0x1C * i + 4, 0xC1000000 + k * 0x10000)
             e.w32(ENGINE + 0x1C * i + 8, 0xC1000000 + k * 0x10000 + 0x8000)
@@ -38,7 +38,7 @@ def scr_offsets(names):
 
 
 SO = scr_offsets(["lA", "lbase", "lrem", "ljump", "lon", "lfrz", "lbn", "lbx"])
-LIVE_ID, LEN_L, BIN = 0x300, 285000, 1900
+LIVE_ID, LEN_L, BIN, NBK = 0x300, 450000, 3000, 56
 
 
 def sc(name, fmt="I"):
@@ -79,7 +79,7 @@ check("the input is being kept", sc("lon", "B") == 1)
 feed(300)                                                      # 76800 frames
 check("the frame count follows the input", sc("lA") == 300 * N, sc("lA"))
 def ring_frame(a):
-    k = (a >> 13) % 36
+    k = (a >> 13) % NBK
     # entry FIRST - 3 - k, its left buffer
     ent = ENGINE + 0x1C * (FIRST - 3 - k)
     buf = e.r32(ent + 4) & 0xFFFFFFFF
@@ -95,14 +95,14 @@ lag = LEN_L - (LEN_L >> 10) * FX                               # the finger's pl
 samples = []
 for b in range(400):                                           # 102400 frames: the ring's blocks move on a dozen times
     o = feed(1)[0]
-    if b >= 20 and b % 40 == 0:
+    if b >= 20 and b % 20 == 0:
         a_now = A[0] - N
         i = 150
         samples.append((a_now + i - lag, o[i]))
 touch(2, 0, 0, 0)
 ok = len(samples) >= 8 and all(x[1] > 0 for x in samples)
-g = [x[1] / v(x[0]) for x in samples if v(x[0]) > 0.05]
-check("a finger that stays on the screen hears the input at a constant lag (the ratio to what came in lag frames ago holds over ring moves)", ok and len(g) >= 6 and max(g) / min(g) < 1.03, (lag, g))
+g = [x[1] / v(x[0]) for x in samples if v(x[0]) > 0.3]      # (where the ramp is high a few frames of offset are a small part of it)
+check("a finger that stays on the screen hears the input at a constant lag (the ratio to what came in lag frames ago holds over ring moves)", ok and len(g) >= 6 and max(g) / min(g) < 1.02, (lag, g))
 
 # ---- the waveform scrolls
 feed(200, lambda a: 0.0)                                       # silence
@@ -111,13 +111,13 @@ e.call("samplr_refresh", 100)
 OVO = struct_offsets(["ov"])["ov"]
 mx = struct.unpack("<150b", e.uc.mem_read(SMP + OVO + 150, 150))
 mn = struct.unpack("<150b", e.uc.mem_read(SMP + OVO, 150))
-check("the burst shows at the right of the waveform and the silence before it (about 27 columns) is flat", max(mx[-3:]) > 60 and min(mn[-3:]) < -60 and max(abs(x) for x in mx[-24:-3]) < 10 and max(abs(x) for x in mn[-24:-3]) < 10, (mx[-4:], mn[-4:]))
+check("the burst shows at the right of the waveform and the silence before it (about 17 columns) is flat, and the burst fills the height (the display zooms to the loudest column)", max(mx[-3:]) > 60 and min(mn[-3:]) < -60 and max(abs(x) for x in mx[-17:-3]) < 10 and max(abs(x) for x in mn[-17:-3]) < 10, (mx[-4:], mn[-4:]))
 feed(60, lambda a: 0.0)                                        # 60 blocks = 15360 frames = ~8 bins later
 e.call("samplr_refresh", 200)
 mx2 = struct.unpack("<150b", e.uc.mem_read(SMP + OVO + 150, 150))
 moved = [i for i in range(150) if mx2[i] > 60]
 was = [i for i in range(150) if mx[i] > 60]
-check("a bin later it has moved left (about 8 columns for 15360 frames)", moved and was and 6 <= max(was) - max(moved) <= 10, (was, moved))
+check("it has moved left when time goes on (about 5 columns for 15360 frames)", moved and was and 4 <= max(was) - max(moved) <= 6, (was, moved))
 
 # ---- FREEZE
 a0 = sc("lA")
@@ -146,8 +146,14 @@ touch(2, 0, 0, 0)
 feed(10, v2)
 check("grain cloud on a fixed place: it sounds, and what it reads gets newer as the input goes on (the level follows the ramp up)", means[0] > 1e-4 and means[-1] > 1.25 * means[0], means)
 
-# ---- back to a pad's sample: the same engine plays it
+# ---- back to a pad's sample: the same engine plays it, and the input is no longer kept
 e.call("samplr_select", -1, count=50_000_000)
 check("selecting the pad again: its sample, not LIVE", sm(OFF["id"], "i") == 5 and sm(OFF["len"], "i") == LENF, (sm(OFF["id"], "i"), sm(OFF["len"], "i")))
+a_before = sc("lA")
+feed(5)
+check("no track plays LIVE any more: the input is not kept (no cost)", sc("lon", "B") == 0 and sc("lA") == a_before, (sc("lon", "B"), a_before, sc("lA")))
+e.call("samplr_select", 1, count=50_000_000)
+feed(3)
+check("LIVE chosen again: it starts from nothing", sc("lon", "B") == 1 and sc("lA") == 3 * N, (sc("lon", "B"), sc("lA")))
 print(f"\n{fails} failure(s)")
 sys.exit(1 if fails else 0)

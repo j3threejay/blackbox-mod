@@ -21,9 +21,9 @@
 #define SM_OWIN   2048           /* transient search windows */
 #define SM_PADS   16
 #define SM_LIVE   0x300          /* the sample id of the LIVE source: the input as it comes, the last 5.9 s (looper.c claims its 36 pool entries) */
-#define SM_LIVE_LEN 285000       /* its length on the screen, frames: 150 columns of SM_LIVE_BIN */
-#define SM_LIVE_BIN 1900
-#define SM_LIVE_NB  36           /* the buffer's blocks of 8192 frames */
+#define SM_LIVE_LEN 450000       /* its length on the screen, frames (9.4 s): 150 columns of SM_LIVE_BIN; at most (SM_LIVE_NB - 1) * 8192 */
+#define SM_LIVE_BIN 3000
+#define SM_LIVE_NB  56           /* the buffer's blocks of 8192 frames (looper.c claims this many pool entries) */
 
 enum { SM_SLICER, SM_TAPE, SM_ARP, SM_GRAIN, SM_LOOP, SM_MODES };
 enum { SM_PAT_UP, SM_PAT_DOWN, SM_PAT_UPDN, SM_PAT_RND, SM_PAT_ORDER, SM_PATS };
@@ -187,7 +187,7 @@ struct smscr {
     uint32_t lent[8];                       /* a block entry as the reader wants it (+4 left, +8 right, +0x14 valid frames), made on the spot */
     uint32_t lcnt;                          /* frames in the bin being filled */
     float lmn, lmx;                         /* ... its lowest and highest (left + right) / 2 */
-    int8_t lbn[160], lbx[160];              /* the bins finished (lowest, highest: -127..127, full height at 2 / 3 of full scale), by bin number mod 160 */
+    int8_t lbn[160], lbx[160];              /* the bins finished (lowest, highest: -127..127 = full scale), by bin number mod 160 */
     uint8_t lon, lfrz, _l[2];               /* recording (some track has LIVE; once on it stays on), frozen (the input is not taken) */
 };
 
