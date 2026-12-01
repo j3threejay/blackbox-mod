@@ -20,21 +20,21 @@ Order: the table order is the order `patch.py` takes and the web patcher applies
 | `cpu` | core | - | 6 | 30 | CPU meter; boots the MCL blob when there is one |
 | `od` | core | - | 2 | 8 | Saturation |
 | `comp` | core | - | 5 | 38 | Master compressor models + registers the Tools settings |
-| `tools` | tools | `comp` | 2 | 12 | Tools settings: Mono Input, ELIRA-8 / SMPLR Out, Machine Filters, Clock Out 2, Clock Level |
+| `tools` | tools | `comp` | 2 | 12 | Tools settings: Mono Input, ELIRA-8 / SMPLER Out, Machine Filters, Clock Out 2, Clock Level |
 | `seqfix` | core | - | 10 | 40 | Sequencer: note just ahead of the playhead plays |
 | `savexml` | core | - | 5 | 20 | Save / Save As / Pack written by streaming (stock ran out of memory on big projects and restarted) |
 | `fx2` | core | - | 4 | 16 | Reverb Type (Plate / Room) |
 | `munchi` | core | - | 6 | 24 | Delay Type (Delay / Munchi) |
 | `b2` | bank2 | - | 3 | 12 | Flash bank 2: the card loader for BBEXTRA.BIN (the machines' code), which every machine needs |
-| `looper` | looper | `solo`, `b2` | 15 | 60 | BLOOP 45000, and the doorway to the SMPLR, TRIG (Trigger2MIDI), ELIRA-8 and MCL pages |
+| `looper` | looper | `solo`, `b2` | 15 | 60 | BLOOP 45000, and the doorway to the SMPLER, TRIG (Trigger2MIDI), ELIRA-8 and MCL pages |
 | `hide_looper` | pages | `looper` | 0 | 0 | Leave out BLOOP 45000 page (MAIN / FX / SETUP / MORE) |
-| `hide_samplr` | pages | `looper` | 0 | 0 | Leave out the SMPLR page |
+| `hide_samplr` | pages | `looper` | 0 | 0 | Leave out the SMPLER page |
 | `hide_trig` | pages | `looper` | 0 | 0 | Leave out the Trigger2MIDI page |
 | `hide_drone` | pages | `looper` | 0 | 0 | Leave out the ELIRA-8 page |
 | `clkmon` | diag | `looper` | 3 | 12 | MIDI clock monitor (diagnostics) |
 | `lira` | drone | `filter`, `b2` | 18 | 72 | ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn |
-| `lirarec` | drone | `b2` | 3 | 12 | Record ELIRA-8 / BLOOP 45000 / SMPLR onto a pad (Rec Input) |
-| `lirasave` | save | `b2` | 5 | 20 | Save ELIRA-8 / BLOOP 45000 / SMPLR / Trigger2MIDI settings with the project (bbmod.bin, bbgen.bin) and the SAVE buttons |
+| `lirarec` | drone | `b2` | 3 | 12 | Record ELIRA-8 / BLOOP 45000 / SMPLER onto a pad (Rec Input) |
+| `lirasave` | save | `b2` | 5 | 20 | Save ELIRA-8 / BLOOP 45000 / SMPLER / Trigger2MIDI settings with the project (bbmod.bin, bbgen.bin) and the SAVE buttons |
 | `crash` | diag | - | 18 | 72 | Restart record (fault vectors, watchdog stamps) |
 | `cave` | base | - | 3 | 54140 | The compiled code (all of it) + the 3.1.<letter> version string |
 | `mclblob` | mcl | `looper`, `cpu` | 12 | 401644 | MCL 5.10+ program (separate block, ~402 KB) + its MIDI / clock hooks |
@@ -44,7 +44,7 @@ Notes:
 
 - `tools`: comp registers the settings, tools only shows them. Without a machine the settings do nothing useful.
 - `b2`: On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop.
-- `looper`: The SONG button cycles BLOOP 45000 -> SMPLR -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of BLOOP 45000 page (looper_page.c), so SMPLR, Trigger2MIDI and the ELIRA-8 page cannot be left out while `looper` is in, nor offered without it.
+- `looper`: The SONG button cycles BLOOP 45000 -> SMPLER -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of BLOOP 45000 page (looper_page.c), so SMPLER, Trigger2MIDI and the ELIRA-8 page cannot be left out while `looper` is in, nor offered without it.
 - `hide_drone`: Without `hide_drone` the ELIRA-8 page is in the round, and it needs the engine: `lira` (see PAGE_NEEDS).
 - `lira`: The ELIRA-8 page itself is part of `looper`; without `looper` the engine is only the pad mode.
 - `lirarec`: Does not need `lira`: test_lira_rec passes on an image without it (checked). The list only offers the machines whose page is in the image.
@@ -59,8 +59,8 @@ Dependency evidence: every `requires` comes from the module's own docstring and 
 | preset | sets | what |
 |---|---|---|
 | `core` | 14 | 3.1.n features only (no machines) |
-| `looper-family` | 19 | BLOOP 45000, SMPLR, Trigger2MIDI + Tools settings (no ELIRA-8) |
-| `drone-family` | 20 | ELIRA-8 with BLOOP 45000, SMPLR, Trigger2MIDI |
+| `looper-family` | 19 | BLOOP 45000, SMPLER, Trigger2MIDI + Tools settings (no ELIRA-8) |
+| `drone-family` | 20 | ELIRA-8 with BLOOP 45000, SMPLER, Trigger2MIDI |
 | `all` | 22 | Everything except MCL |
 | `all+mcl` | 24 | Everything with MCL (experimental) |
 
@@ -73,7 +73,7 @@ Pick any parts; the page leaves out whatever is not picked. All the pages are ta
 | part | sets | left out with |
 |---|---|---|
 | BLOOP 45000 | `looper` | `hide_looper` |
-| SMPLR | `looper` | `hide_samplr` |
+| SMPLER | `looper` | `hide_samplr` |
 | Trigger2MIDI | `looper` | `hide_trig` |
 | ELIRA-8 | `looper`, `lira` | `hide_drone` |
 | MCL | `looper`, `mclblob`, `mclsd` | not adding its sets (no blob, no page) |
@@ -81,7 +81,7 @@ Pick any parts; the page leaves out whatever is not picked. All the pages are ta
 | add-on | sets |
 |---|---|
 | Tools settings (`tools`) | `tools` |
-| Record ELIRA-8 / BLOOP 45000 / SMPLR onto a pad (`rec`) | `lirarec` |
+| Record ELIRA-8 / BLOOP 45000 / SMPLER onto a pad (`rec`) | `lirarec` |
 | MIDI clock monitor (`clkmon`) | `looper`, `clkmon` |
 | Restart record (`crash`) | `crash` |
 

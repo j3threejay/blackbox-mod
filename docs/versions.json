@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.13",
+ "version": "1.14",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -9,7 +9,7 @@
   },
   "samplr": {
    "title": "SMPLER",
-   "version": "1.2",
+   "version": "1.3",
    "code_hash": "88e37c6c63a3790c"
   },
   "drone": {
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-01",
+   "component": "samplr",
+   "version": "1.3",
+   "text": "The page and the Blackbox's labels call it SMPLER"
+  },
+  {
+   "date": "2026-12-01",
+   "component": "patcher",
+   "version": "1.14",
+   "text": "SMPLER (was SMPLR); the page says what each machine is (a looper, a sampler); new ELIRA-8 screenshot"
+  },
   {
    "date": "2026-12-01",
    "component": "patcher",
@@ -169,5 +181,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "1600fb74769b7d7c"
+ "code_hash": "68f582c66d126358"
 }
