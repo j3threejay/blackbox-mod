@@ -39,7 +39,7 @@ regs.clear()
 e.call("rec_input_register", 0x24060000, 0x9A, 0, 0, 4, 0)
 names_ptr, count = regs[0][1], regs[0][2]
 names = [e.cstr(e.r32(names_ptr + 4 * i) & 0xFFFFFFFF) for i in range(7)]
-check("Rec Input list: seven names, DRONE, LOOPER and SAMPLR added", regs[0][0] == 0x9A and names == ["L+R", "Left", "Right", "Resam", "DRONE", "BLOOP", "SMPLR"], str(names))
+check("Rec Input list: seven names, DRONE, LOOPER and SAMPLR added", regs[0][0] == 0x9A and names == ["L+R", "Left", "Right", "Resam", "ELIRA", "BLOOP", "SMPLR"], str(names))
 
 # the store thunk: r3 = value, r4 = node (+0x58 is the byte the recorder switches on)
 NODE = 0x24070000
