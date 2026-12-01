@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.12",
+ "version": "1.13",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -14,8 +14,8 @@
   },
   "drone": {
    "title": "ELIRA-8",
-   "version": "1.1",
-   "code_hash": "a383cbc2f7324369"
+   "version": "1.2",
+   "code_hash": "97ef7d54d9abf316"
   },
   "trig": {
    "title": "Trigger2MIDI",
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-01",
+   "component": "patcher",
+   "version": "1.13",
+   "text": "ELIRA-8 is the new name of DRONE-8 everywhere (page, manual, the Blackbox's labels)"
+  },
+  {
+   "date": "2026-12-01",
+   "component": "drone",
+   "version": "1.2",
+   "text": "The synth is named ELIRA-8 (the Rec Input list, the pad mode, the Tools setting, the page); MIDI line on the page"
+  },
   {
    "date": "2026-12-01",
    "component": "drone",
@@ -157,5 +169,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "1bc43dedc6c979e6"
+ "code_hash": "1600fb74769b7d7c"
 }

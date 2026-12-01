@@ -27,7 +27,7 @@ def check(name, ok, info=""):
 
 def build(names):
     subprocess.run([sys.executable, "patch.py"] + names, check=True, capture_output=True)
-    return "out/" + "+".join(names) + "/BLACKBOX.bin"
+    return "out/" + "+".join(names) + "/FULL.bin"      # (FULL.bin: bank 1 and the payload where the unit sees them)
 
 
 def s32(v):
