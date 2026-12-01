@@ -7,7 +7,7 @@
   python3 tools/versions.py rehash <component>         records the code hash again WITHOUT a new version (for a fix inside a version that is not released yet)
 
 Components: patcher, looper, samplr, trig, drone. MCL has no version here (its own project versions it).
-A machine's version covers ITS files (below). The patcher's covers the page, the shared code (the Looper page host `looper_page.c`, which draws every page,
+A machine's version covers ITS files (below). The patcher's covers the page, the shared code (the BLOOP 45000 page host `looper_page.c`, which draws every page,
 `solo.c`), the 3.1.n features, the build tools and everything else that is not a machine's or MCL's. Bump a machine when its files changed; bump the patcher
 when anything shared changed (the page text, a fix to the filter, a change to the page host ...). Several components can change at once: bump each.
 """

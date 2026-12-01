@@ -3,12 +3,12 @@
  "version": "1.11",
  "machines": {
   "looper": {
-   "title": "Looper",
+   "title": "BLOOP 45000",
    "version": "1.2",
    "code_hash": "c89a3a5ae5856cdd"
   },
   "samplr": {
-   "title": "SAMPLR",
+   "title": "SMPLR",
    "version": "1.2",
    "code_hash": "88e37c6c63a3790c"
   },
@@ -34,13 +34,13 @@
    "date": "2026-12-01",
    "component": "patcher",
    "version": "1.10",
-   "text": "The SAMPLR page draws the LIVE source (FREEZE button, waveform redrawn about 19 times a second while it shows)"
+   "text": "The SMPLR page draws the LIVE source (FREEZE button, waveform redrawn about 19 times a second while it shows)"
   },
   {
    "date": "2026-12-01",
    "component": "looper",
    "version": "1.2",
-   "text": "Keeps 56 more pool blocks (about 9 % of the sample cache) for SAMPLR's live input"
+   "text": "Keeps 56 more pool blocks (about 9 % of the sample cache) for SMPLR's live input"
   },
   {
    "date": "2026-12-01",
@@ -52,13 +52,13 @@
    "date": "2026-11-28",
    "component": "patcher",
    "version": "1.9",
-   "text": "Fix: a build with no machines picked restarted in a loop (the fast-memory code the filter, saturation and compressor run from was only copied in by the Looper's hooks); every build now copies it at boot."
+   "text": "Fix: a build with no machines picked restarted in a loop (the fast-memory code the filter, saturation and compressor run from was only copied in by the BLOOP 45000's hooks); every build now copies it at boot."
   },
   {
    "date": "2026-11-27",
    "component": "looper",
    "version": "1.1",
-   "text": "Grid line numbers for SAMPLR's slice turns (no change in the Looper itself)"
+   "text": "Grid line numbers for SMPLR's slice turns (no change in the BLOOP 45000 itself)"
   },
   {
    "date": "2026-11-27",
@@ -76,13 +76,13 @@
    "date": "2026-11-27",
    "component": "patcher",
    "version": "1.7",
-   "text": "Manual: page buttons under the picture, blue highlights, starts on item 1, picture and text side by side on wide screens; wording fixed (the Looper's sends go to the Blackbox's own delay and reverb; the eight buttons are not round; DRONE-8 X:, CYCLE and VERB; SAMPLR saves nothing of its own yet). New Good to know section: CPU, grains, memory, saving."
+   "text": "Manual: page buttons under the picture, blue highlights, starts on item 1, picture and text side by side on wide screens; wording fixed (the BLOOP 45000's sends go to the Blackbox's own delay and reverb; the eight buttons are not round; DRONE-8 X:, CYCLE and VERB; SMPLR saves nothing of its own yet). New Good to know section: CPU, grains, memory, saving."
   },
   {
    "date": "2026-11-27",
    "component": "patcher",
    "version": "1.6",
-   "text": "A Manual pop-up for Looper, SAMPLR, DRONE-8 and Trigger2MIDI: a picture of every page with the controls numbered and highlighted, and what each does. Version numbers are larger."
+   "text": "A Manual pop-up for BLOOP 45000, SMPLR, DRONE-8 and Trigger2MIDI: a picture of every page with the controls numbered and highlighted, and what each does. Version numbers are larger."
   },
   {
    "date": "2026-11-27",

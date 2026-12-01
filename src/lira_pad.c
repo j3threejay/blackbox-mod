@@ -2370,12 +2370,12 @@ static unsigned rec_mask(void)
 static const char *const rec_tab[8][7] = {
     {"L+R", "Left", "Right", "Resam"},
     {"L+R", "Left", "Right", "Resam", "DRONE"},
-    {"L+R", "Left", "Right", "Resam", "LOOPER"},
-    {"L+R", "Left", "Right", "Resam", "DRONE", "LOOPER"},
-    {"L+R", "Left", "Right", "Resam", "SAMPLR"},
-    {"L+R", "Left", "Right", "Resam", "DRONE", "SAMPLR"},
-    {"L+R", "Left", "Right", "Resam", "LOOPER", "SAMPLR"},
-    {"L+R", "Left", "Right", "Resam", "DRONE", "LOOPER", "SAMPLR"},
+    {"L+R", "Left", "Right", "Resam", "BLOOP"},
+    {"L+R", "Left", "Right", "Resam", "DRONE", "BLOOP"},
+    {"L+R", "Left", "Right", "Resam", "SMPLR"},
+    {"L+R", "Left", "Right", "Resam", "DRONE", "SMPLR"},
+    {"L+R", "Left", "Right", "Resam", "BLOOP", "SMPLR"},
+    {"L+R", "Left", "Right", "Resam", "DRONE", "BLOOP", "SMPLR"},
 };
 
 void rec_input_register(void *table, int param, const char *label, const char *const *names, int count, const char *xml)

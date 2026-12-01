@@ -81,7 +81,7 @@ void comp_register(void *table, int param, int type, const char *label, int min,
     fw_register_num(table, T_FIRST + 1, TYPE_PCT, "Clock Level:", 50, 1000, "clkout2lvl");        /* its height, 5 .. 100 % */
     fw_register_list(table, T_FIRST + 2, "Mono Input:", t_off_on, 2, "monoinput");                /* the left input is copied onto the right */
     fw_register_list(table, T_FIRST + 3, "DRONE-8 Out:", t_outs, 3, "droneout");
-    fw_register_list(table, T_FIRST + 4, "SAMPLR Out:", t_outs, 3, "samplrout");
+    fw_register_list(table, T_FIRST + 4, "SMPLR Out:", t_outs, 3, "samplrout");
     fw_register_list(table, T_FIRST + 5, "Machine Filters:", t_slope, 2, "machfilter");           /* the looper's and SAMPLR's filters: 12 dB (cheaper) or 24 dB */
 }
 

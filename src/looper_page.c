@@ -334,10 +334,10 @@ static const struct optrow rows_setup[] = {                       /* the Looper'
     {"SYNC", LOOPER_O_SYNC, 2, {"OFF", "ON", 0, 0}},
     {"QUANT", LOOPER_O_QUANT, 4, {"1 BAR", "1/4", "1/8", "1/16"}},
     {"SOURCE", LOOPER_O_SRC, 2, {"INPUT", "MIX", 0, 0}},
-    {"HW STOP PLAY", LOOPER_O_HWBTN, 2, {"LOOPER", "+STOCK", 0, 0}},
+    {"HW STOP PLAY", LOOPER_O_HWBTN, 2, {"BLOOP", "+STOCK", 0, 0}},
     {"FX ON EMPTY", LOOPER_O_FXRST, 2, {"KEEP", "RESET", 0, 0}},         /* an emptied track's FX knobs go back to their defaults */
     {"SPEED PITCH", LOOPER_O_PITCH, 3, {"TAPE", "GRAIN", "SMOOTH", 0}},
-    {"LOOPER OUT", LOOPER_O_ROUTE, 3, {"OUT 1", "OUT 2", "OUT 3", 0}},
+    {"BLOOP OUT", LOOPER_O_ROUTE, 3, {"OUT 1", "OUT 2", "OUT 3", 0}},
 };
 /* The two knob boxes under the rows, like the encoders: LOOP GAIN at the bottom left (knob 1), MONITOR at the bottom right (knob 4). */
 static const struct { const char *name; uint8_t opt; char tag[3]; } kboxes[2] = {{"LOOP GAIN", LOOPER_O_GAIN, "K1"}, {"MONITOR", LOOPER_O_MON, "K4"}};
@@ -1373,7 +1373,7 @@ static void draw_samplr(void)
     box(1, ty - 1, P->w - 2, r1 - ty + SM_BH + 4, C_BG);
     if (!s) {
         box(1, 1, P->w - 2, TOPBAR, C_BG);
-        text(6, 4, "SAMPLR: LOOPER MEMORY NOT READY", C_RED, 1);
+        text(6, 4, "SMPLR: BLOOP MEMORY NOT READY", C_RED, 1);
         return;
     }
     char nm[40], info[40];

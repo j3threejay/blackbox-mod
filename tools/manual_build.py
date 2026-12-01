@@ -18,7 +18,7 @@ OUT = os.path.join(ROOT, "docs", "img", "manual")
 def it(title, text, *boxes):
     return {"title": title, "text": text, "boxes": [list(b) for b in boxes]}
 
-COL = lambda dx: dx  # (columns of the Looper page are 156 px apart; items are marked on the first one and are the same on every track)
+COL = lambda dx: dx  # (columns of BLOOP 45000 page are 156 px apart; items are marked on the first one and are the same on every track)
 
 LOOPER_MAIN = [
     it("Top row", "Shows what each track's knob is turning right now (for example its level, or the pan).", (8, 34, 614, 28)),
@@ -69,15 +69,15 @@ LOOPER_SETUP = [
     it("HW STOP PLAY", "Whether the hardware STOP and PLAY buttons run only the looper, or also the Blackbox's own transport (+STOCK).", (172, 190, 208, 26)),
     it("FX ON EMPTY", "When a track is emptied: KEEP its FX settings, or RESET them to their defaults.", (172, 220, 208, 26)),
     it("SPEED PITCH", "How speed and pitch changes are made: TAPE (like a tape machine), GRAIN (granular) or SMOOTH (smoother, uses more CPU).", (172, 250, 310, 26)),
-    it("LOOPER OUT", "Which output the looper plays to: OUT 1, 2 or 3.", (172, 280, 310, 26)),
+    it("BLOOP 45000 OUT", "Which output the looper plays to: OUT 1, 2 or 3.", (172, 280, 310, 26)),
     it("CLEAR ALL", "Clears every track. It asks once: press it again to confirm.", (174, 310, 222, 26)),
-    it("SAVE", "Saves the mod's settings with the project: the Looper's options, DRONE-8 and Trigger2MIDI. The loops you recorded are not saved.", (414, 310, 220, 26)),
+    it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, DRONE-8 and Trigger2MIDI. The loops you recorded are not saved.", (414, 310, 220, 26)),
     it("LOOP GAIN", "The loops' level (knob 1).", (16, 350, 300, 92)),
     it("MONITOR", "How much of the live input you hear while looping (knob 4).", (324, 350, 300, 92)),
 ]
 
 def sm_strip(wave, enc):
-    """The strip every SAMPLR sheet shares; the waveform and the four encoder corners are told per mode."""
+    """The strip every SMPLR sheet shares; the waveform and the four encoder corners are told per mode."""
     return [
         it("Track line", "The selected sample slot: track number, mode, number of slices, attack and release.", (14, 36, 360, 22)),
         it("Sample slots 1-6", "Six sample slots. Each keeps its own sample (taken from a pad), mode and settings.", (14, 66, 214, 54)),
@@ -88,7 +88,7 @@ def sm_strip(wave, enc):
         it("Waveform", wave, (20, 134, 602, 248)),
         it("Encoder corners", enc, (24, 140, 50, 18), (556, 140, 50, 18), (24, 356, 70, 18), (556, 356, 50, 18)),
         it("Sheet tabs", "PLAY (the mode's switches: the manual shows each mode on its own tab, SLICE to LOOP), REC (the take), FX, SMPL (the sample and the mode).", (12, 453, 490, 26)),
-        it("SAVE", "Saves the mod's settings with the project: the Looper's options, DRONE-8 and Trigger2MIDI. SAMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
+        it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, DRONE-8 and Trigger2MIDI. SMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
     ]
 SM_STRIP = sm_strip("The sample with its slice markers. Touch it to play (up to four fingers); how high you touch sets volume (or pitch, with YP).",
                     "The four knobs: ATK attack (top-left), REL release (top-right), SLICES number of slices (bottom-left), VOL volume (bottom-right).")
@@ -228,12 +228,12 @@ TRIG_OUT = [
     it("Where it goes", "TRS = MIDI jack, USB, INT = the Blackbox itself. The counter shows what was sent into the Blackbox.", (26, 424, 900, 136))]
 
 MANUAL = {
-    "looper": {"title": "Looper", "intro": "Press MIX (after Mixer, Mute and Solo) or SONG to open it. Tap or touch the highlighted parts; every track column works the same.", "sheets": [
+    "looper": {"title": "BLOOP 45000", "intro": "Press MIX (after Mixer, Mute and Solo) or SONG to open it. Tap or touch the highlighted parts; every track column works the same.", "sheets": [
         {"id": "looper_main", "tab": "MAIN", "title": "MAIN: record and mix", "items": LOOPER_MAIN, "size": [640, 480]},
         {"id": "looper_fx", "tab": "FX", "title": "FX: filter, crunch, sends", "items": LOOPER_FX, "size": [640, 480]},
         {"id": "looper_fx2", "tab": "FX2", "title": "FX2: tape and loop tricks", "items": LOOPER_FX2, "size": [640, 480]},
         {"id": "looper_setup", "tab": "SETUP", "title": "SETUP: options", "items": LOOPER_SETUP, "size": [640, 480]}]},
-    "samplr": {"title": "SAMPLR", "intro": "Open it with SONG, right after the Looper. It plays a sample from your pads, or the live input, with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
+    "samplr": {"title": "SMPLR", "intro": "Open it with SONG, right after BLOOP 45000. It plays a sample from your pads, or the live input, with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
         {"id": "samplr_play", "tab": "SLICE", "title": "SLICE: cut into slices, play them with your fingers", "items": SAMPLR_PLAY, "size": [640, 480]},
         {"id": "samplr_tape", "tab": "TAPE", "title": "TAPE: scrub it like a tape", "items": SAMPLR_TAPE, "size": [640, 480]},
         {"id": "samplr_arp", "tab": "ARP", "title": "ARP: step through the spots you touch", "items": SAMPLR_ARP, "size": [640, 480]},
@@ -248,7 +248,7 @@ MANUAL = {
         {"id": "drone_chord", "tab": "CHORD", "title": "CHORD: tonal space and voicing", "items": DRONE_CHORD, "size": [640, 480]},
         {"id": "drone_mix", "tab": "MIX", "title": "MIX: output, pitch, gesture, feel", "items": DRONE_MIX, "size": [640, 480]},
         {"id": "drone_env", "tab": "CTRL", "title": "CTRL: envelopes, velocity, MIDI learn", "items": DRONE_CTRL, "size": [640, 480]}]},
-    "trig": {"title": "Trigger2MIDI", "intro": "Open it with SONG, after SAMPLR. Plug drums or triggers into the two audio inputs. Tap a row to hand it to the four knobs (pink frame).", "sheets": [
+    "trig": {"title": "Trigger2MIDI", "intro": "Open it with SONG, after SMPLR. Plug drums or triggers into the two audio inputs. Tap a row to hand it to the four knobs (pink frame).", "sheets": [
         {"id": "trig_hits", "tab": "HITS", "title": "HITS: watch the hits", "items": TRIG_HITS, "size": [960, 672]},
         {"id": "trig_detect", "tab": "DETECT", "title": "DETECT: how hits are found", "items": TRIG_DETECT, "size": [960, 672]},
         {"id": "trig_out", "tab": "OUT", "title": "OUT: what is sent", "items": TRIG_OUT, "size": [960, 672]}]},

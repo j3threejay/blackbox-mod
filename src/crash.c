@@ -497,8 +497,8 @@ static const char *bc_name(int id)
     case 0: return "-";
     case BCA_STAGE: return "STAGE";
     case BCA_DRONE: return "DRONE";
-    case BCA_SAMPLR: return "SAMPLR";
-    case BCA_TRACKS: return "LOOPER";
+    case BCA_SAMPLR: return "SMPLR";
+    case BCA_TRACKS: return "BLOOP";
     case BCA_RECFILL: return "RECFILL";
     case BCA_IN: return "INPUT";
     case BCG_MSG: return "MSG";
