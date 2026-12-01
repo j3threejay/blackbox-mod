@@ -26,7 +26,7 @@ uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
 uc.mem_map(0x00000000, 0x10000)            # ITCM: the pairing verdict is kept in it (src/b2.h)
 uc.mem_map(0x08000000, 0x200000)
 uc.mem_write(BASE, IMG)
-if struct.unpack("<I", IMG[0xC0000:0xC0004])[0] == 0x21324242:      # an image with the machines' payload in bank 2: what the pairing check does (src/b2.c)
+if len(IMG) > 0xC0020 and struct.unpack("<I", IMG[0xC0000:0xC0004])[0] == 0x21324242:      # an image with the machines' payload in bank 2: what the pairing check does (src/b2.c)
     h = struct.unpack("<8I", IMG[0xC0000:0xC0020])
     uc.mem_write(h[6], IMG[0xC0000 + h[4]:0xC0000 + h[4] + h[5]])
     uc.mem_write(0x100, struct.pack("<I", 0x42325041))            # B2_VERDICT = B2_PAIRED
