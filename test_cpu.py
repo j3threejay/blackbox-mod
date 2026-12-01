@@ -30,7 +30,8 @@ clock = {"busy": 0, "idle": 0, "got": 1}
 EXT_TOP, EXT_FLOOR = 0x24000088, 0x2400008C     # SDRAM allocator: free = top - floor (stock FUN_080443f0)
 e.w32(EXT_TOP, 0xC4000000)
 e.w32(EXT_FLOOR, 0xC4000000 - 41 * 1024 * 1024 - 5000)
-MB = " 41M L-"                                  # free SDRAM, then the looper status (never ran here)
+LS = " L-" if e.r32(0x08100000) == 0x21324242 else " "
+MB = " 41M L-" if e.r32(0x08100000) == 0x21324242 else " 41M "   # (without a bank 2 payload the looper adds nothing to the label)                                  # free SDRAM, then the looper status (never ran here)
 
 
 def cyc():
@@ -160,10 +161,10 @@ e.w32(CYC, 777)
 for i in range(376):
     e.call("cpu_wait", 0x24001F00, 0x24001F80, 2000, 0)
 e.call(0x0809AD74, APP, ADDR, INFO)
-check("free SDRAM is read live from the stock allocator (3M after an allocation)", no_mcl(e.cstr(INFO)) == V + " --% 3M L-", no_mcl(e.cstr(INFO)))
+check("free SDRAM is read live from the stock allocator (3M after an allocation)", no_mcl(e.cstr(INFO)) == V + " --% 3M" + LS, no_mcl(e.cstr(INFO)))
 e.uc.mem_write(STATE, b"\xa5" * 36)
 e.call(0x0809AD74, APP, ADDR, INFO)
-check("before anything is measured: version + free SDRAM + looper status", no_mcl(e.cstr(INFO)) == V + " 3M L-", no_mcl(e.cstr(INFO)))
+check("before anything is measured: version + free SDRAM + looper status", no_mcl(e.cstr(INFO)) == V + " 3M" + LS, no_mcl(e.cstr(INFO)))
 
 # --- every boot (a watchdog or software reset keeps the RAM): main()'s FIRST call clears the magic, so start() runs once per boot, at the first
 #     label constructor (the app object's constructor, still in main, builds the screens: 0x0808be4c -> 0x080ae8f0 / 0x080c70b8).
@@ -183,12 +184,23 @@ e.stub(0x080778D4, lambda: called.append(1))
 e.w32(0x2405FFD0, 0x43505532)
 e.call("cpu_boot")
 check("cpu_boot clears the state's magic and calls the stock function", e.r32(0x2405FFD0) == 0 and called == [1], (hex(e.r32(0x2405FFD0)), called))
+# the audio code linked to run from ITCM (filter_process, od_process, comp_process ...) is copied in by cpu_boot, which every image has: an image without the Looper's hooks
+# (no machines picked) has no other copier, and ran the compressor stage out of empty ITCM on its first audio block (a restart loop on the unit). The emulator's own helper
+# fills ITCM when it is built, so empty it first.
+ia, ib, il = e.sym["__itcm_start"], e.sym["__itcm_end"], e.sym["__itcm_load"]
+want = bytes(e.uc.mem_read(il, ib - ia))
+e.uc.mem_write(ia, bytes(ib - ia))
+check("(ITCM is empty before cpu_boot)", bytes(e.uc.mem_read(ia, ib - ia)) != want)
+called.clear()
+e.call("cpu_boot")
+got = bytes(e.uc.mem_read(ia, ib - ia))
+check("cpu_boot copies the ITCM code in from flash (%d bytes), so no image depends on the Looper's hooks for it" % (ib - ia), got == want and len(want) > 1000, (len(got), len(want)))
 TEXTP = 0x24060000
 e.uc.mem_write(TEXTP, bytes(0x60))
 starts = []
 e.w32(0x2405FFD0, 0)
 for k in range(3):
-    e.call("cpu_text_b", TEXTP, 0x080CF290)                   # the label constructors: the first runs start(), the others do not
+    e.call("cpu_text_b", TEXTP, 0x080CF290, count=30_000_000)                   # the label constructors: the first runs start(), the others do not
     starts.append(e.r32(0x2405FFD0))
 block(1000, 1000000)
 check("after cpu_boot: the first label constructor runs start() (magic set), later ones and the audio task's waits leave it alone", starts == [0x43505532] * 3 and e.r32(0x2405FFD0) == 0x43505532, [hex(v) for v in starts])

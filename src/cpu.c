@@ -19,6 +19,7 @@
 #include "crash.h"
 #include "mcl_bb/bb_grid.h"
 #include "looper.h"
+#include "b2.h"
 #include "tools.h"
 
 void samplr_block_done(uint32_t now);      /* samplr.c: the MAX readout's rest of the block (a no-op until the looper's memory is up) */
@@ -115,7 +116,9 @@ const volatile uint32_t mcl_entry = 0;
 static const struct mcl_entry *mcl_image(void)       /* the blob, whether or not it runs */
 {
     const struct mcl_entry *e = (const struct mcl_entry *)mcl_entry;
-    return e && e->magic == 0x424c434du && e->abi >= 3 && e->abi <= 9 ? e : 0;
+    if (!e || !b2_gate())                                 /* the blob lives in bank 2: only when that is this image's payload */
+        return 0;
+    return e->magic == 0x424c434du && e->abi >= 3 && e->abi <= 9 ? e : 0;
 }
 static const struct mcl_entry *mcl_blob(void) { return mcl_image(); }
 int mcl_page_present(void) { return mcl_image() != 0; }     /* the MCL blob is in the image (looper_page.c: BACK from the stock song screen) */
@@ -279,8 +282,25 @@ static void report(void)
 /* Replaces main()'s first call (bl 0x080778d4 @0x0804418c, HAL init): once per boot, before anything of ours runs, whatever the reset. M survives
  * a reset that is not a power cycle (watchdog, software, the updater's), so start() keyed on M->magic alone would not run again and MCL would not
  * be booted. Clearing the magic here lets the first caller (a label constructor, still in main) run start() exactly once. */
+extern uint32_t __itcm_start[], __itcm_end[], __itcm_load[];
+
+/* The audio code that runs every sample (filter_process, od_process, comp_process, crunch, the Room / Munchi reverb ...) is linked to run from ITCM (src/cave.ld) and has
+ * to be copied in from its image in flash. Only looper_boot (the `looper` set) did that, so an image without the Looper's hooks (no machines picked) ran the master
+ * compressor stage out of empty ITCM on its first audio block and restarted in a loop. This is in every image (`cpu` is in the core), before any of that code can run. */
+static void itcm_load(void)
+{
+    volatile uint32_t *d = __itcm_start;
+    const uint32_t *s = __itcm_load;
+    __asm volatile("" : "+r"(d));                 /* (ITCM is near address 0: no null pointer reasoning) */
+    for (uint32_t n = (uint32_t)(__itcm_end - __itcm_start); n; n--)
+        *d++ = *s++;
+    __asm volatile("dsb\n isb" ::: "memory");
+}
+
 void cpu_boot(void)
 {
+    itcm_load();
+    b2_boot();
     M->magic = 0;
     ((void (*)(void))0x080778d5u)();
 }
