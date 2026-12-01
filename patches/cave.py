@@ -23,13 +23,21 @@ if "looper" in _args:
 for _i, _n in enumerate(("hide_looper", "hide_samplr", "hide_trig", "hide_drone")):
     if _n in _args:
         CAVE[_sym["bb_hide"] - STOCK_END + _i] = 1
+# The label that reads "blackbox" in the firmware's startup screen (the string at 0x080CFAA0, loaded by one literal at 0x080C72C0): it is pointed at bb_title in the cave, which carries
+# the mod's name and version (docs/versions.json). 31 characters at most.
+import json
+TITLE = "blackbox vctr " + json.load(open(os.path.join(ROOT, "docs", "versions.json")))["version"]
+assert len(TITLE) <= 31
+CAVE[_sym["bb_title"] - STOCK_END:_sym["bb_title"] - STOCK_END + 32] = TITLE.encode().ljust(32, b"\0")
 CAVE = bytes(CAVE)
 
 # The payload of bank 2: every set whose hooks jump into the machines needs it; the core-only image has none.
 B2_SETS = ("looper", "lira", "lirarec", "lirasave", "clkmon", "mclblob", "mclsd")
 HAS_B2 = any(n in _args for n in B2_SETS)
 B2_LAYOUT = None
-PATCHES = [(0x080CF290, b"3.1.9\0\0\0", (b"3.1." + BUILD + b"\0").ljust(8, b"\0")), (STOCK_END, b"", CAVE)]
+PATCHES = [(0x080CF290, b"3.1.9\0\0\0", (b"3.1." + BUILD + b"\0").ljust(8, b"\0")),
+           (0x080C72C0, (0x080CFAA0).to_bytes(4, "little"), _sym["bb_title"].to_bytes(4, "little")),
+           (STOCK_END, b"", CAVE)]
 if HAS_B2:
     _code = open(os.path.join(ROOT, "out", "b2code.bin"), "rb").read()
     _itcm = open(os.path.join(ROOT, "out", "itcm2.bin"), "rb").read()

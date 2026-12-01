@@ -16,6 +16,9 @@ const volatile uint8_t bb_hide[4] = {0, 0, 0, 0};
 /* The guard stubs of the hooks that jump into bank 2 (patches/b2guard.py writes them: 64 bytes a site, 0xFF until then). */
 __attribute__((used, aligned(64))) const uint8_t b2_stub_area[56 * 64] = {[0 ... 56 * 64 - 1] = 0xff};
 
+/* The text of the firmware's startup screen label that says "blackbox" (patches/cave.py points the label at this and writes the mod's name and version into it). */
+__attribute__((used)) const char bb_title[32] = "blackbox";
+
 __attribute__((used)) const volatile uint32_t b2_expect_sum = 0xffffffffu;   /* set by patch.py; 0xffffffff = the image has no bank 2 */
 
 static int payload_ok(void)

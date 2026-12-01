@@ -59,6 +59,7 @@
     const out = new Uint8Array(hasB2 ? c.b2_o + pay.length : mainLen).fill(0xff);
     out.set(stock);
     out.set(unhex(c.version.hex), c.version.o);
+    for (const w of c.stock_patches) out.set(unhex(w.hex), w.o);
     if (sets.includes("looper")) code[c.host_o] = 1;
     PAGES.forEach((p, i) => { if (sets.includes("hide_" + p)) code[c.hide_o + i] = 1; });
     out.set(code, c.code_o);                           // the cave first: the other sets write into it (guard stubs, the MCL pointers)

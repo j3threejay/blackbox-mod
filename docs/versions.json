@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.10",
+ "version": "1.11",
  "machines": {
   "looper": {
    "title": "Looper",
@@ -24,6 +24,12 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-01",
+   "component": "patcher",
+   "version": "1.11",
+   "text": "Startup screen: the firmware's own \"blackbox\" line reads \"blackbox vctr <patcher version>\"; the patcher is named vctrvctr"
+  },
   {
    "date": "2026-12-01",
    "component": "patcher",
@@ -139,5 +145,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "aa903bb6dc51cffa"
+ "code_hash": "a73719ad5842c65d"
 }

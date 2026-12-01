@@ -39,9 +39,9 @@ for s in PS.CANON:
 sys.argv = ["patch.py"]
 
 cave = importlib.import_module("cave")
-ver = [p for p in cave.PATCHES if p[1] and p[0] < cave.STOCK_END]            # the version string
+ver = [p for p in cave.PATCHES if p[1] and p[0] < cave.STOCK_END]            # the version string and the startup label's pointer
 app = [p for p in cave.PATCHES if not p[1] and p[0] == cave.STOCK_END]       # appended: the core (flash bank 1)
-assert len(ver) == 1 and len(app) == 1 and app[0][0] == cave.STOCK_END == BASE + len(stock)
+assert len(ver) == 2 and len(app) == 1 and app[0][0] == cave.STOCK_END == BASE + len(stock)
 code = app[0][2]
 sym = cave.symbols(os.path.join(ROOT, "out", "cave.elf"))
 # the payload of flash bank 2 (the machines): cave.py makes it when a set of cave.B2_SETS is in the list; its header and the sum bank 1 expects are finished by apply.js
@@ -61,6 +61,7 @@ pay = [(0, 0, variants[""][0])]
 L = variants[""][1]
 data_cave = {
     "version": {"o": ver[0][0] - BASE, "hex": ver[0][2].hex()},
+    "stock_patches": [{"o": a - BASE, "hex": n.hex()} for a, o, n in ver[1:]],
     "code_o": cave.STOCK_END - BASE, "code": base64.b64encode(code).decode(),
     "host_o": sym["bb_host"] - cave.STOCK_END,                                  # offsets inside `code` of the page flags (patches/cave.py)
     "hide_o": sym["bb_hide"] - cave.STOCK_END,
