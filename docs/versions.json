@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.11",
+ "version": "1.12",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -14,8 +14,8 @@
   },
   "drone": {
    "title": "DRONE-8",
-   "version": "1.0",
-   "code_hash": "4562510ef7511ceb"
+   "version": "1.1",
+   "code_hash": "a383cbc2f7324369"
   },
   "trig": {
    "title": "Trigger2MIDI",
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-01",
+   "component": "drone",
+   "version": "1.1",
+   "text": "Rec Input list calls the machines BLOOP and SMPLR"
+  },
+  {
+   "date": "2026-12-01",
+   "component": "patcher",
+   "version": "1.12",
+   "text": "Names: the Looper is BLOOP 45000, SAMPLR is SMPLR (with live input); DRONE-8 and Trigger2MIDI keep theirs"
+  },
   {
    "date": "2026-12-01",
    "component": "patcher",
@@ -145,5 +157,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "a73719ad5842c65d"
+ "code_hash": "1bc43dedc6c979e6"
 }

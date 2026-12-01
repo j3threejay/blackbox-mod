@@ -101,7 +101,7 @@ e.call("comp_register", 0x24001000, 0xB4, 4, 0x080CC3E8)
 check("Comp Thresh registered too: param 0x1d0, dB type, -24..+12 dB, xml 'compthresh'", nums[:1] == [(0x1D0, 7, "Comp Thresh:", -24000, 12000, "compthresh")], nums)
 check("Tools settings: Clock Level is a percent (50..1000), 0x1a1", (0x1A1, 8, "Clock Level:", 50, 1000, "clkout2lvl") in nums, nums)
 tl = {d["param"]: (e.cstr(d["label"]), d["count"], d["xml"] and e.cstr(d["xml"])) for d in lists[1:]}
-check("Tools settings: Clock Out 2 (7), Mono Input, DRONE-8 Out, SAMPLR Out, Machine Filters, ids 0x1a0 and 0x1a2..0x1a5", tl == {0x1A0: ("Clock Out 2:", 7, "clkout2ppq"), 0x1A2: ("Mono Input:", 2, "monoinput"), 0x1A3: ("DRONE-8 Out:", 3, "droneout"), 0x1A4: ("SAMPLR Out:", 3, "samplrout"), 0x1A5: ("Machine Filters:", 2, "machfilter")}, tl)
+check("Tools settings: Clock Out 2 (7), Mono Input, DRONE-8 Out, SMPLR Out, Machine Filters, ids 0x1a0 and 0x1a2..0x1a5", tl == {0x1A0: ("Clock Out 2:", 7, "clkout2ppq"), 0x1A2: ("Mono Input:", 2, "monoinput"), 0x1A3: ("DRONE-8 Out:", 3, "droneout"), 0x1A4: ("SMPLR Out:", 3, "samplrout"), 0x1A5: ("Machine Filters:", 2, "machfilter")}, tl)
 xmls = [d for d in tl.values()]
 names = [e.cstr(e.r32(seen["names"] + 4 * i)) for i in range(seen["count"])]
 check("Compressor registered as a list: Off, Stock, Glue, Punch, Opto, Squash, Limit (same param, label, xml name)", names == ["Off", "Stock", "Glue", "Punch", "Opto", "Squash", "Limit"] and (seen["param"], seen["label"], seen["xml"]) == (0xB4, 0x080CC3E8, 0x080CC3F4), (names, seen))

@@ -82,7 +82,7 @@ check("next boot: SOFTWARE restart after a HARD FAULT", L[0] == "LAST RESTART: S
 check("... the faulting PC and LR", L[1] == "PC 08123456  LR 0805ABCD", L[1])
 check("... the fault registers", L[2] == "CFSR 00000400 HFSR 40000000", L[2])
 check("... the words above the frame (callers)", L[4] == "STK 080AAAA1 080BBBB1 080CCCC1", L[4])
-check("... where our code was: audio in SAMPLR, GUI painting", L[5] == "IN: AUDIO SAMPLR GUI PAINT FILE -", L[5])
+check("... where our code was: audio in SAMPLR, GUI painting", L[5] == "IN: AUDIO SMPLR GUI PAINT FILE -", L[5])
 check("... the free-RAM low point and the last value", "RAM MIN 256 KB NOW 512" in L[6], L[6])
 e.call("crash_pending")
 check("a record not yet seen is pending (the footer shows RESTART)", e.uc.reg_read(UC_ARM_REG_R0) == 1)
