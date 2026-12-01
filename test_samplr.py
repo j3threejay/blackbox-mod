@@ -124,7 +124,7 @@ check("one pad sample found", sm(7, "B") == 1 and sm(0x38, "i") == 5 or True)
 e.call("samplr")
 off_id = None
 # struct sm: magic 0, mode 4, gate 5, nslice 6, npads 7, sel 8, ov_ok 9, mono 10, pad_row 12.., pad_col 28.., pad_id 44.., id 76
-check("pads: 1", sm(7, "B") == 1, sm(7, "B"))
+check("pads: 1, and LIVE after it", sm(7, "B") == 2, sm(7, "B"))
 check("selected id 5", sm(OFF["id"], "i") == 5, sm(OFF["id"], "i"))
 check("length read from the slot", sm(OFF["len"], "i") == LENF, sm(OFF["len"], "i"))
 ovmin, ovmax = 0x0, 0x0
@@ -763,17 +763,27 @@ vol_of = lambda: struct.unpack("<f", e.uc.mem_read(SMP + OFF["vol"], 4))[0]
 p1 = []
 for b in range(375):
     if b == 100:
-        e.call("samplr_knob", 0, -4000)                        # the volume encoder, turned down during the take
+        e.call("samplr_knob", 0, -4000)                        # the volume encoder, turned down during the take (not part of it)
+        e.call("samplr_fx_set", 3, 1000)                       # and the reverb send up (part of it)
+        e.call("samplr_knob", 2, 800)                          # and the attack (not part of it)
+        e.call("samplr_knob", 3, 800)                          # and the release (not part of it)
     p1.append(max(abs(x) for x in play()[0]))
 v_end = vol_of()
 gwait(lambda: e.r8(SMP + OFF["g_layers"]) == 1)
-e.uc.mem_write(SMP + OFF["vol"], struct.pack("<f", 1.0))      # back up to normal: the recorded turn must do it again
-p2, vols = [], []
+e.uc.mem_write(SMP + OFF["vol"], struct.pack("<f", 1.0))      # back up to normal: a recorded turn would do it again
+e.uc.mem_write(SMP + OFF["fx_sr"], bytes([0]))                 # the send back to 0: the recorded turn must raise it again
+atk_rel0 = (e.r8(SMP + OFF["atk"]), e.r8(SMP + OFF["rel"]))
+e.uc.mem_write(SMP + OFF["atk"], bytes([0]))
+e.uc.mem_write(SMP + OFF["rel"], bytes([0]))
+p2, vols, sends = [], [], []
 for b in range(375):
     o = play()[0]
     p2.append(max(abs(x) for x in o))
     vols.append(vol_of())
-check("the recorded encoder turn comes back: the volume is 1 early in the pass and has dropped after block 100", vols[50] > 0.9 and vols[200] < 0.2, (vols[50], vols[200], v_end))
+    sends.append(e.r8(SMP + OFF["fx_sr"]))
+check("the attack and the release are not recorded either (they were turned up in the take, and stay 0 when put back)", e.r8(SMP + OFF["atk"]) == 0 and e.r8(SMP + OFF["rel"]) == 0 and atk_rel0[0] > 0 and atk_rel0[1] > 0, (atk_rel0, e.r8(SMP + OFF["atk"]), e.r8(SMP + OFF["rel"])))
+check("the volume is not recorded: it stays where it was put for the whole pass", vols[50] > 0.9 and vols[200] > 0.9 and vols[350] > 0.9, (vols[50], vols[200], vols[350]))
+check("the recorded encoder turn comes back: the reverb send is 0 early in the pass and has gone up after block 100", sends[50] == 0 and sends[200] > 90, (sends[50], sends[200]))
 e.uc.mem_write(SMP + OFF["vol"], struct.pack("<f", 1.0))
 e.call("samplr_gest", 3)
 play(60)

@@ -863,3 +863,23 @@ Build 82: looper.c keeps the task's peaks (looper_load_peak): the lowest of the 
   every line; slices pressed at different times start on their own lines and then take turns, one group on each line, cycling (with N groups each fires on
   every N-th line, in the order they started). `slice_turn` and `smvoice.lk` in samplr.c, `looper_grid_index` (the number of the grid line in the block) in looper.c.
 - test_samplr.py: together = AB on every line; different times = A B A B and never both on a line (checked to fail with the turn-taking switched off).
+
+## SAMPLR 1.2 (LIVE: the input as a sample)
+
+- The sample list has one more entry, LIVE (last): the stock input (both channels), the last 9.4 s (450,000 frames, 150 columns of 3000), kept in a ring of
+  56 pool entries (looper.c claims them at boot below SAMPLR's track entries: 8192 float frames each, left and right, 3.6 MB; about 9 % of the pool's
+  sample cache). The input is recorded only while some track plays LIVE (`samplr_run` starts and stops it; it starts from nothing each time): measured
+  ~3,300 instructions a 256-frame block while recording (~0.2 % of the audio time), nothing otherwise. FREEZE (SMPL
+  sheet, right of the interpolation button) stops taking the input: what is on the screen is then a sample like any other.
+- The reader is the pad samples' own (sample_block_, in ITCM): the ring's blocks are made into block entries on the spot (`live_entry`). All the player
+  touches stays in SCREEN coordinates (slice points, spots, a cloud's centre, a finger's x); what plays is in BUFFER coordinates (the ring's absolute frame minus
+  `lbase`, a multiple of 8192 that follows the screen's left edge: `lrem` = how far the edge is into frame 0). A position goes screen -> buffer when a note
+  starts, a grain is born or a repeating slice starts over (so a finger that stays, a cloud, an arp spot, a slice that repeats on the grid all hear the input
+  go by); a note that plays on keeps its place in the sound: when `lbase` moves on (every 8192 frames) the cursors move back by that much (`live_shift`),
+  and the tape's bounds follow the screen's edge. LOOP mode loops the sound that was there when it was pressed. AUTO slice and the dry loop under a cloud are off on LIVE.
+- The waveform is made from bins of 3000 frames (int8 low / high, scrolling one column every 62 ms) and is zoomed to the loudest column (at most 16 x); the page
+  redraws about 19 times a second while LIVE shows (a page draw is ~230 k instructions in the screen task: ~1.5-2 % of the processor, yielding to audio).
+- Gestures no longer record the volume, the attack and the release (`rec_param`).
+- Test: test_samplr_live.py (the ring holds the input across block borders; a tape finger that stays hears the input at a constant lag over a dozen ring moves;
+  the waveform scrolls; FREEZE; a cloud on a fixed place reads newer sound; back to a pad). test_looper.py's boot check now counts the 56 entries.
+- Not tried on a unit: whether the pool entries below 380 are free at boot there (if not LIVE is simply not in the list), how the 19 Hz redraw feels, the cost.

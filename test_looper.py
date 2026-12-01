@@ -155,10 +155,11 @@ def ramp(k0, n=N):
 # --- boot
 boot()
 check("boot: the stock pool init still runs, with the engine", ("pool", ENGINE) in log, log)
-check("boot: the last 231 pool blocks claimed (4 tracks + undo + effects) and the two below them (SAMPLR's extra tracks), the others untouched",
+check("boot: the last 231 pool blocks claimed (4 tracks + undo + effects), the two below them (SAMPLR's extra tracks) and the 56 below those (SAMPLR's live input), the others untouched",
       all(e.r8(ENGINE + 0x1C * i + 0x1F) == 3 and e.r32(ENGINE + 0x1C * i + 0x18) == 0x4C4F4F50 for i in range(FIRST, ENTRIES))
       and all(e.r8(ENGINE + 0x1C * i + 0x1F) == 3 and e.r32(ENGINE + 0x1C * i + 0x18) == 0x4C4F4F50 for i in range(FIRST - 2, FIRST))
-      and all(e.r8(ENGINE + 0x1C * i + 0x1F) == 0 for i in range(FIRST - 2)))
+      and all(e.r8(ENGINE + 0x1C * i + 0x1F) == 3 and e.r32(ENGINE + 0x1C * i + 0x18) == 0x4C4F4F50 for i in range(FIRST - 58, FIRST - 2))
+      and all(e.r8(ENGINE + 0x1C * i + 0x1F) == 0 for i in range(FIRST - 58)))
 check("boot: track memory wiped", bytes(e.uc.mem_read(0xC0000000, 0x100)) == bytes(0x100))
 e.call("looper_status", 0x2403F000)
 check("status: Lok", bytes(e.uc.mem_read(0x2403F000, 3)) == b"Lok")

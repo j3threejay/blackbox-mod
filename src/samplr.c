@@ -26,6 +26,12 @@ static inline int lat_of(const struct sm *s, int mode)
     return ((s->latchm >> mode) & 1) && !(mode == SM_SLICER && s->loopm);
 }
 static void loop_window(struct sm *s, int fxa, int fxb);
+static void live_overview(struct sm *s);
+static void live_start(struct smscr *sc);
+static inline int is_live(const struct sm *s)
+{
+    return s->id == SM_LIVE;
+}
 static inline int grid(struct sm *s, float beats, int n);
 static void unlatch(struct sm *s, int mode);
 static void seq_stop(struct sm *s);
@@ -190,6 +196,11 @@ static void scan(struct sm *s)
             s->pad_id[n] = (uint16_t)id;
             n++;
         }
+    if (looper_live_ok() && n < SM_PADS) {                        /* LIVE: the input as one more sample, last in the list */
+        s->pad_row[n] = s->pad_col[n] = 0xff;
+        s->pad_id[n] = SM_LIVE;
+        n++;
+    }
     s->npads = (uint8_t)n;
 }
 
@@ -215,6 +226,10 @@ static void overview(struct sm *s, int reset)
     }
     if (id < 0)
         return;
+    if (id == SM_LIVE) {
+        live_overview(s);
+        return;
+    }
     unsigned si = *(uint16_t *)(E + 0x434c + 2 * id);
     if (si >= 0x240u)
         return;
@@ -287,6 +302,10 @@ static void overview(struct sm *s, int reset)
 void samplr_refresh(unsigned ticks)
 {
     struct sm *s = samplr();
+    if (s && s->id == SM_LIVE) {                                  /* LIVE: the waveform moves on with the input, at every redraw */
+        live_overview(s);
+        return;
+    }
     if (!s || s->ov_ok || s->id < 0 || ticks - s->ov_t < 94)
         return;
     s->ov_t = ticks;
@@ -316,7 +335,15 @@ static void choose(struct sm *s, int k)
     s->id = -1;
     s->len = 0;
     int ch = 1;
-    if (s->npads && sample_info(s->pad_id[k], &s->len, &s->hz, &ch)) {
+    if (s->npads && s->pad_id[k] == SM_LIVE && looper_live_ok()) {
+        s->id = SM_LIVE;
+        s->len = SM_LIVE_LEN;
+        s->hz = 48000;
+        s->mono = 0;
+        s->ratio = 1.f;
+        if (!s->sc->lon)                                          /* the input is kept from now on, while a track plays LIVE (samplr_run) */
+            live_start(s->sc);
+    } else if (s->npads && s->pad_id[k] != SM_LIVE && sample_info(s->pad_id[k], &s->len, &s->hz, &ch)) {
         s->id = s->pad_id[k];
         s->mono = ch < 2;
         s->ratio = (float)s->hz * (1.f / 48000.f);
@@ -490,7 +517,7 @@ static void find_transients(struct sm *s)
 {
     uint8_t *E = (uint8_t *)ENGINE;
     int id = s->id;
-    if (id < 0 || s->len < 4096)
+    if (id < 0 || s->len < 4096 || id == SM_LIVE)                   /* (LIVE: no AUTO, the sound keeps moving; freeze it and slice by hand) */
         return;
     unsigned si = *(uint16_t *)(E + 0x434c + 2 * id);
     if (si >= 0x240u)
@@ -1063,7 +1090,7 @@ static float yvol(struct sm *s, int mode, int fy)
 /* Ask the engine to load the block with frame f. */
 static void ask(struct sm *s, int32_t f)
 {
-    if (s->id >= 0 && f >= 0 && f < s->len)
+    if (s->id >= 0 && f >= 0 && f < s->len && !is_live(s))
         PREFETCH(ENGINE, s->id, (int64_t)f);
 }
 
@@ -1364,7 +1391,7 @@ static void gest_capture_held(struct sm *s, int L)
 static void rec_param(struct sm *s, int pid)
 {
     struct smgest *G = s->gest;
-    if (!G || s->g_rec < 0 || !s->g_run)
+    if (!G || s->g_rec < 0 || !s->g_run || pid == 0 || pid == 4 || pid == 5)      /* (the volume, the attack and the release are not part of a gesture) */
         return;
     int L = s->g_rec;
     int32_t pos = s->g_pos < 0 ? 0 : s->g_pos;
@@ -1684,6 +1711,177 @@ static inline int grid(struct sm *s, float beats, int n)
 
 int looper_grid_index(float beats, float sph, int n);
 
+/* ---- LIVE: the input as a sample. The ring (looper.c: SM_LIVE_NB blocks of 8192 float frames) is read by the same block reader as a pad's sample. Everything
+ * the player touches stays in the SCREEN's coordinates (0 .. SM_LIVE_LEN, the last 5.9 s, the newest at the right): slice points, spots, a cloud's centre. What
+ * plays is in the BUFFER's: q = the ring's absolute frame - sc->lbase (a multiple of 8192, so a block of the reader is one block of the ring), and the
+ * screen's left edge is at q = sc->lrem. A position goes screen -> buffer (+ lrem) when a note starts, a grain is born or a slice starts over, and then runs
+ * on with the sound; when lbase moves on (every 8192 frames) the playing cursors move back by that much (live_shift). A finger that stays where it is hears the
+ * input going by (a note that starts again, a new grain); a note that plays on keeps its place in the sound. ---- */
+static inline int8_t live_q(float x)                              /* a peak for the waveform: -127..127 = full scale (the page scales it up, see live_overview) */
+{
+    x *= 127.f;
+    return (int8_t)(x < -127.f ? -127.f : x > 127.f ? 127.f : x);
+}
+
+#define LIVE_WRAP 1000000000u                                     /* the frame count is brought back by a whole number of rings after ~5.8 h */
+#define LIVE_RING (SM_LIVE_NB * 8192 * 1875)                      /* (a whole number of rings, and of bins, and of 160 bins: the buffer and the waveform stay as they are) */
+
+/* The input is kept from the moment a track plays LIVE until none does (then nothing is recorded, it costs no time); it starts from nothing. */
+static void live_start(struct smscr *sc)
+{
+    sc->lon = 1;
+    sc->lfrz = 0;
+    sc->lA = 0;
+    sc->lcnt = 0;
+    sc->lmn = sc->lmx = 0.f;
+    sc->lbase = -((SM_LIVE_LEN + 8191) & ~8191);
+    sc->lrem = -SM_LIVE_LEN - sc->lbase;                          /* (the screen's left edge is SM_LIVE_LEN before frame 0 of the input) */
+    sc->ljump = 0;
+    for (int i = 0; i < 160; i++)
+        sc->lbn[i] = sc->lbx[i] = 0;
+}
+
+/* Once per block, first: take the input into the ring, bin its peaks for the waveform, and work out where the screen's left edge is. */
+static void live_block(struct smscr *sc, int n)
+{
+    if (!sc->lon || !looper_live_ok()) {
+        sc->ljump = 0;
+        return;
+    }
+    int32_t old = sc->lbase;
+    if (!sc->lfrz) {
+        const float *il = 0, *ir = 0;
+        if (!looper_input(&il, &ir, n))
+            il = ir = 0;
+        for (int i = 0; i < n;) {                                 /* (in pieces that end at the ring's block ends and the bins' ends: no test inside) */
+            uint32_t a = sc->lA;
+            int off = (int)(a & 8191u), m = 8192 - off, bl_ = SM_LIVE_BIN - (int)sc->lcnt;
+            m = m > n - i ? n - i : m;
+            m = m > bl_ ? bl_ : m;
+            float *L0 = looper_live_buf((int)((a >> 13) % SM_LIVE_NB), 0), *R0 = looper_live_buf((int)((a >> 13) % SM_LIVE_NB), 1);
+            if (!L0 || !R0) {
+                sc->lon = 0;
+                return;
+            }
+            float *L = L0 + off, *R = R0 + off;
+            float mn = sc->lmn, mx = sc->lmx;
+            if (il) {
+                for (int j = 0; j < m; j++) {
+                    float l = __builtin_fminf(__builtin_fmaxf(il[i + j], -8.f), 8.f), r = __builtin_fminf(__builtin_fmaxf(ir[i + j], -8.f), 8.f);   /* (not a wild number) */
+                    L[j] = l;
+                    R[j] = r;
+                    float x = (l + r) * .5f;
+                    mn = __builtin_fminf(mn, x);
+                    mx = __builtin_fmaxf(mx, x);
+                }
+            } else {
+                for (int j = 0; j < m; j++)
+                    L[j] = R[j] = 0.f;
+                mn = __builtin_fminf(mn, 0.f);
+                mx = __builtin_fmaxf(mx, 0.f);
+            }
+            sc->lmn = mn;
+            sc->lmx = mx;
+            sc->lcnt += (uint32_t)m;
+            if (sc->lcnt >= (uint32_t)SM_LIVE_BIN) {
+                unsigned b = (a + (uint32_t)m) / (uint32_t)SM_LIVE_BIN - 1u;
+                sc->lbn[b % 160u] = live_q(sc->lmn);
+                sc->lbx[b % 160u] = live_q(sc->lmx);
+                sc->lmn = sc->lmx = 0.f;
+                sc->lcnt = 0;
+            }
+            sc->lA = a + (uint32_t)m;
+            i += m;
+        }
+        if (sc->lA >= LIVE_WRAP) {                                /* (a whole number of rings back: the buffer coordinates stay as they are) */
+            sc->lA -= LIVE_RING;
+            old -= LIVE_RING;
+        }
+    }
+    int32_t aw = (int32_t)sc->lA - SM_LIVE_LEN, nb = aw >= 0 ? (aw & ~8191) : -((-aw + 8191) & ~8191);
+    sc->lrem = aw - nb;
+    sc->ljump = nb - old;
+    sc->lbase = nb;
+}
+
+/* The pool-block reader asks for block vb of the buffer: made on the spot, with how many of its frames have arrived. */
+static uint8_t *live_entry(struct smscr *sc, int vb)
+{
+    if (vb < 0 || vb > SM_LIVE_NB + 2)
+        return 0;
+    int32_t ab = (sc->lbase >> 13) + vb, valid = (int32_t)sc->lA - ab * 8192;
+    int slot = ((ab % SM_LIVE_NB) + SM_LIVE_NB) % SM_LIVE_NB;
+    valid = valid < 0 ? 0 : valid > 8192 ? 8192 : valid;
+    if (ab < (int32_t)(sc->lA >> 13) - (SM_LIVE_NB - 1))          /* (older than the ring holds) */
+        valid = 0;
+    float *L = looper_live_buf(slot, 0), *R = looper_live_buf(slot, 1);
+    if (!L || !R)
+        return 0;
+    sc->lent[1] = (uint32_t)L;
+    sc->lent[2] = (uint32_t)R;
+    sc->lent[5] = (uint32_t)valid;
+    return (uint8_t *)sc->lent;
+}
+
+/* lbase moved on by j frames: what plays (the cursors of notes and grains, a slice's ends; the tape's bounds follow the screen's edge in render) stays on its sound. */
+static void live_shift(struct sm *s, int32_t j)
+{
+    for (int f = 0; f < SM_NV; f++) {
+        struct smvoice *v = &s->v[f];
+        v->ipos -= j;
+        if (v->vmode != SM_TAPE) {
+            v->start -= j;
+            v->end -= j;
+        }
+        for (int i = 0; i < SM_GRAINS; i++)
+            v->g[i].ip -= j;
+    }
+}
+
+/* The waveform: one column a bin, the newest at the right (the one being filled is drawn as far as it has got). */
+static void live_overview(struct sm *s)
+{
+    struct smscr *sc = s->sc;
+    unsigned nb = sc->lA / (uint32_t)SM_LIVE_BIN;
+    int8_t lo_[SM_COLS], hi_[SM_COLS];
+    int pk = 8;                                                   /* the loudest column sets the height (never more than 16 x: quiet hiss is not blown up) */
+    for (int c = 0; c < SM_COLS; c++) {
+        int b = (int)nb - (SM_COLS - 1 - c);
+        int8_t lo = 0, hi = 0;
+        if (c == SM_COLS - 1) {
+            lo = live_q(sc->lmn);
+            hi = live_q(sc->lmx);
+        } else if (b >= 0 && nb - (unsigned)b < 156u) {
+            lo = sc->lbn[(unsigned)b % 160u];
+            hi = sc->lbx[(unsigned)b % 160u];
+        }
+        lo_[c] = lo;
+        hi_[c] = hi;
+        pk = -lo > pk ? -lo : pk;
+        pk = hi > pk ? hi : pk;
+    }
+    for (int c = 0; c < SM_COLS; c++) {
+        s->ov[0][c] = (int8_t)(lo_[c] * 127 / pk);
+        s->ov[1][c] = (int8_t)(hi_[c] * 127 / pk);
+        s->ofill[c] = 1;
+    }
+    s->filled = SM_COLS;
+    s->ov_ok = 1;
+}
+
+int samplr_live_frozen(void)
+{
+    struct sm *s = samplr();
+    return s && is_live(s) ? s->sc->lfrz : -1;
+}
+
+void samplr_live_freeze(void)
+{
+    struct sm *s = samplr();
+    if (s && is_live(s))
+        s->sc->lfrz = !s->sc->lfrz;
+}
+
 /* Slices that repeat on the grid (Q on, LOOP) and were pressed at different times take turns: the slices that started on the same grid line (pressed
  * together) are one group and sound together, every line; with N groups held each group fires on every N-th line, in the order they started, so a
  * 1/16 grid plays one group on each 16th and cycles through them. 1 when it is this voice's turn on the line that falls in this block (or there is
@@ -1733,6 +1931,8 @@ static float rnd01(struct sm *s)
 /* The pool entry holding block blk of the selected sample, or 0 when it is not resident right now. */
 static uint8_t *block_entry(struct sm *s, int blk)
 {
+    if (is_live(s))
+        return live_entry(s->sc, blk);
     uint8_t *E = (uint8_t *)ENGINE;
     unsigned si = *(uint16_t *)(E + 0x434c + 2 * s->id);
     if (si >= 0x240u || blk < 0 || blk > 0x5db)
@@ -1883,7 +2083,7 @@ static int sample_block_(struct sm *s, int32_t ip, float fr, float r, int m)
 {
     float *const il_ = s->sc->il, *const ir_ = s->sc->ir;          /* (held here: through s->sc they are read again after every store) */
     int mono = s->mono || s->sc->fmono;                          /* (the grains read one channel when SAMPLR has to hold back) */
-    int32_t len = s->len;
+    int32_t len = s->len + (is_live(s) ? 8192 : 0);              /* (LIVE: the buffer's coordinates run lrem further than the screen's) */
     float span = r * (float)m;
     float rmin = fr < fr + span ? fr : fr + span, rmax = fr > fr + span ? fr : fr + span;
     int lo = ip + fl(rmin) - 2, hi = ip + fl(rmax) + 3;
@@ -1899,7 +2099,7 @@ static int sample_block_(struct sm *s, int32_t ip, float fr, float r, int m)
         for (int blk = c.b0; blk <= b1; blk++) {
             uint8_t *ent = block_entry(s, blk);
             if (!ent) {
-                if (s->tick - s->pf_t > 24) {
+                if (s->tick - s->pf_t > 24 && !is_live(s)) {
                     s->pf_t = s->tick;
                     PREFETCH(ENGINE, s->id, (int64_t)blk << 13);
                 }
@@ -2142,6 +2342,13 @@ static void render(struct sm *s, struct smvoice *v, float *bl, float *br, int n)
                 v->start = v->c_start;
                 v->ipos = v->c_pos;
                 v->end = v->c_end;
+                if (is_live(s)) {                                 /* the screen's place -> the buffer's (what the slice is on the screen is kept, to start over from) */
+                    v->vs = v->c_start;
+                    v->ve = v->c_end;
+                    v->start += s->sc->lrem;
+                    v->ipos += s->sc->lrem;
+                    v->end += s->sc->lrem;
+                }
                 v->frac = 0.f;
                 v->rate = v->rate_s = v->c_rate;
                 v->gain = v->c_gain;
@@ -2162,7 +2369,11 @@ static void render(struct sm *s, struct smvoice *v, float *bl, float *br, int n)
     }
     if (!v->on && v->env <= 0.f && !(v->rep > 0.f))
         return;
-    if (v->vmode == SM_LOOP && v->loop && s->lp_b > s->lp_a) {     /* the window follows the markers */
+    if (is_live(s) && v->vmode == SM_TAPE) {                      /* LIVE: the tape runs round the screen's span, wherever its left edge is in the buffer now */
+        v->start = s->sc->lrem;
+        v->end = s->sc->lrem + s->len;
+    }
+    if (v->vmode == SM_LOOP && v->loop && s->lp_b > s->lp_a && !is_live(s)) {     /* the window follows the markers (LIVE: the loop is the sound that was there when it was pressed) */
         v->start = s->lp_a;
         v->end = s->lp_b;
     }
@@ -2177,6 +2388,10 @@ static void render(struct sm *s, struct smvoice *v, float *bl, float *br, int n)
     int fi = 0;
     for (int guard = 0; i < n && guard < 8; guard++) {
         if (roff >= 0 && roff <= i) {
+            if (is_live(s) && v->rep > 0.f) {                     /* LIVE: starts over on what the screen's slice holds now */
+                v->start = v->vs + s->sc->lrem;
+                v->end = v->ve + s->sc->lrem;
+            }
             v->ipos = v->rate_s < 0.f ? v->end - 1 : v->start;
             v->frac = 0.f;
             v->on = 1;
@@ -2411,6 +2626,8 @@ static void grain_spawn(struct sm *s, struct smvoice *v, int off)
             g->ip = e >= s->len ? s->len - 1 : e;
             g->rate = -g->rate;
         }
+        if (is_live(s))
+            g->ip += s->sc->lrem;                                 /* (the cloud's place on the screen -> the buffer's) */
         g->age = 0;
         g->delay = off;
         g->cont = s->g_cont;
@@ -2544,7 +2761,7 @@ static void dry_run(struct sm *s, float *bl, float *br, int n)
     int want = 0;
     for (int f = 0; f < SM_NV; f++)
         want |= s->v[f].g_on;
-    float target = want && s->g_dry && s->g_drift ? 1.f : 0.f;     /* the dry follows the scan: with D off nothing moves, nothing runs */
+    float target = want && s->g_dry && s->g_drift && !is_live(s) ? 1.f : 0.f;     /* the dry follows the scan: with D off nothing moves, nothing runs */
     if (target == 0.f && s->dry_env <= 0.f)
         return;
     if (want && s->dry_env <= 0.f)                                /* the dry starts where the cloud is */
@@ -2597,7 +2814,7 @@ static int run_voices(struct sm *s, float *bl, float *br, int n)
     }
     int32_t len, hz;
     int ch;
-    if (!sample_info(s->id, &len, &hz, &ch) || len != s->len) {      /* the pad's sample went away or changed */
+    if (is_live(s) ? !(looper_live_ok() && s->sc->lon) : (!sample_info(s->id, &len, &hz, &ch) || len != s->len)) {      /* the pad's sample went away or changed */
         s->id = -1;
         for (int f = 0; f < SM_NV; f++) {
             s->v[f].on = s->v[f].g_on = 0;
@@ -2765,6 +2982,18 @@ int samplr_run(float *bl, float *br, int n, float **snd)
     int fed = 0;
     s->sc->gnow = s->sc->gacc;
     s->sc->gacc = 0;
+    {   /* LIVE: the input is kept while a track plays it */
+        int want = 0;
+        for (int t = 0; t < SM_TRACKS && !want; t++) {
+            struct sm *q = t ? trk_get(t, 0) : s;
+            want = q && is_live(q);
+        }
+        if (want && !s->sc->lon && looper_live_ok())
+            live_start(s->sc);
+        else if (!want)
+            s->sc->lon = 0;
+    }
+    live_block(s->sc, n);                                         /* LIVE: this block of the input into the ring */
     {   /* Quality steps (1 grains use linear interpolation, 2 and one channel, and all voices linear, 3 half the grain rate and 24 grains in all, 4 12, 5 6),
          * slow: from the whole task's load averaged over ~0.5 s (looper.c) against this engine's mark (the lower its rank, the lower the mark; the page
          * opened last has the highest). A step when it is within 2 % of the mark, no more often than every ~0.5 s; one back when it is 7 % under, no more
@@ -2846,6 +3075,8 @@ int samplr_run(float *bl, float *br, int n, float **snd)
             continue;
         float *tl = s->sc->mixl, *tr = s->sc->mixr;               /* (not on the stack: the audio task's is small) */
         q->sph = s->sph;                                          /* one free-running grid for all the tracks */
+        if (is_live(q) && q->sc->ljump)
+            live_shift(q, q->sc->ljump);
         uint32_t tq0 = DWT_CYCCNT;
         gest_run(q, n);
         sweep(q);
@@ -3048,6 +3279,8 @@ uint32_t samplr_sig(void)
     }
     h = h * 31u + (uint32_t)s->sc->prof + ((uint32_t)s->sc->shr + s->sc->shg + s->sc->shb + s->sc->shm + s->sc->shp + s->sc->shd + s->sc->shl +
                                                      s->sc->shxp + s->sc->shxd + s->sc->shxl + s->sc->shxr + s->t_peak_shown) / 8u;
+    if (is_live(s))                                               /* LIVE: the waveform moves on every bin */
+        h = h * 31u + s->sc->lA / (uint32_t)SM_LIVE_BIN + (uint32_t)s->sc->lfrz * 977u;
     for (int q = 0; q < SM_TRACKS; q++)                           /* the track dots */
         h = h * 31u + (uint32_t)samplr_track_info(q) + (uint32_t)(s->tno == q) * 64u;
     return h;
@@ -3060,6 +3293,14 @@ void samplr_name(char *out, int max)
     if (!s || !s->npads || max < 8)
         return;
     int k = s->sel, row = s->pad_row[k], col = s->pad_col[k];
+    if (s->pad_id[k] == SM_LIVE) {
+        out[0] = 'L';
+        out[1] = 'I';
+        out[2] = 'V';
+        out[3] = 'E';
+        out[4] = 0;
+        return;
+    }
     uint8_t *cfg = (uint8_t *)(APPOBJ + 0x1840u + row * 0xf0u + col * 0x30u);
     const char *nm = *(const char **)(cfg + 0x18);
     uint32_t p = (uint32_t)nm;

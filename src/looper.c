@@ -91,6 +91,8 @@ void looper_page_boot(void);
 #define AREAS          (LOOPER_TRACKS + 1)        /* the four tracks, then the undo track */
 #define UNDO_AREA      LOOPER_TRACKS
 #define FX_ENTRIES     6
+#define LIVE_ENTRIES   56               /* SAMPLR's live input: 56 entries of 8192 float frames, stereo = 9.6 s (the entries below SAMPLR's track entries FIRST_ENTRY - 1 and - 2; samplr.h SM_LIVE_NB) */
+#define LIVE_FIRST     (FIRST_ENTRY - 3)
 #define TOTAL_ENTRIES  (AREAS * TRACK_ENTRIES + FX_ENTRIES)
 #define FIRST_ENTRY    (POOL_ENTRIES - TOTAL_ENTRIES)      /* 384: inside the range step 2 used on hardware */
 #define FX_ENTRY       (FIRST_ENTRY + AREAS * TRACK_ENTRIES)
@@ -284,6 +286,7 @@ struct dsp {
     int16_t ws[5120];                            /* WSOLA: the candidate region, mono */
     float zero[MAXN];
     float *lo_l, *lo_r;                          /* the looper's tracks' bus when they play on Out 2 / 3 (LOOPER_O_ROUTE), else 0: the stage's own */
+    uint8_t live_ok;                             /* SAMPLR's live buffer (LIVE_ENTRIES pool entries below its tracks') is ours */
     float *sm_l, *sm_r;                          /* SAMPLR's bus when it plays on Out 2 / 3 (looper_stage, LOOPER_O_SOUT), else 0: the stage's own */
 };
 _Static_assert(sizeof(struct dsp) <= 32768, "dsp state must fit in one 32 KB buffer");
@@ -378,6 +381,23 @@ void looper_boot(void *engine)
             zero_words((uint32_t *)xbuf(2 * k - 2), 8192);
             zero_words((uint32_t *)xbuf(2 * k - 1), 8192);
         }
+        int lf = 1;                                               /* SAMPLR's live buffer: 36 more entries below, if they are all free (no other claim was made before: the pool is empty at boot) */
+        for (int k = 0; k < LIVE_ENTRIES && lf; k++) {
+            uint8_t *e = entry(LIVE_FIRST - k);
+            if (e[ENTRY_STATE] != 0 || !*(void **)(e + ENTRY_LEFT) || !*(void **)(e + ENTRY_RIGHT))
+                lf = 0;
+        }
+        if (lf) {
+            for (int k = 0; k < LIVE_ENTRIES; k++) {
+                uint8_t *e = entry(LIVE_FIRST - k);
+                *(uint32_t *)(e + ENTRY_STAMP) = 0;
+                *(uint32_t *)(e + ENTRY_OWNER) = OWNER;
+                e[ENTRY_STATE] = STATE_CLAIMED;
+                zero_words(*(uint32_t **)(e + ENTRY_LEFT), 8192);
+                zero_words(*(uint32_t **)(e + ENTRY_RIGHT), 8192);
+            }
+        }
+        DSP()->live_ok = (uint8_t)lf;
         S->ok = 1;
     }
     looper_page_boot();                           /* the page's state (backup SRAM is not cleared) */
@@ -2639,6 +2659,39 @@ uint8_t *looper_scratch(int i)
         return 0;
     uint8_t *e = entry(FIRST_ENTRY - 1 - (i - 12) / 2);                /* (claimed at boot: ours) */
     return *(uint32_t *)(e + ENTRY_OWNER) == OWNER && e[ENTRY_STATE] == STATE_CLAIMED ? xbuf(i - 12) : 0;
+}
+
+/* SAMPLR's live buffer (LIVE source): 1 while its 36 pool entries are ours (checked at both ends every call, as the other areas are). */
+int looper_live_ok(void)
+{
+    if (S->magic != MAGIC || !S->ok || !DSP()->live_ok)
+        return 0;
+    for (int k = 0; k < LIVE_ENTRIES; k += LIVE_ENTRIES - 1) {
+        uint8_t *e = entry(LIVE_FIRST - k);
+        if (*(uint32_t *)(e + ENTRY_OWNER) != OWNER || e[ENTRY_STATE] != STATE_CLAIMED) {
+            DSP()->live_ok = 0;                                       /* handed to something else: never touched again */
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* One of the 36 buffers of 8192 floats (ch 0 left, 1 right), or 0. */
+float *looper_live_buf(int slot, int ch)
+{
+    if (slot < 0 || slot >= LIVE_ENTRIES || S->magic != MAGIC || !DSP()->live_ok)
+        return 0;
+    return *(float **)(entry(LIVE_FIRST - slot) + (ch ? ENTRY_RIGHT : ENTRY_LEFT));
+}
+
+/* This block's input (the stock input stage's two channels), when there are n frames of it. */
+int looper_input(const float **l, const float **r, int n)
+{
+    if (S->magic != MAGIC || S->in_frames != (uint32_t)n || !S->in_l || !S->in_r)
+        return 0;
+    *l = S->in_l;
+    *r = S->in_r;
+    return 1;
 }
 
 /* The Blackbox's own delay and reverb: add the last block's sends to an FX node's bus before the node runs. obj is

@@ -149,7 +149,7 @@ SAMPLR_FX = [
 ]
 SAMPLR_SMPL = [
     it("Modes", "The five ways to play the sample. SLICE: cut into slices you play with your fingers. TAPE: scrub it like a tape. ARP: step through it as an arpeggiator. GRAIN: a granular cloud. LOOP: loop a section.", (228, 66, 396, 54)),
-    it("Sample picker", "< and > choose the previous or next sample; the name in the middle is the current one.", (12, 390, 372, 56)),
+    it("Sample picker", "< and > choose the previous or next sample; the name in the middle is the current one. The last entry, LIVE (in raspberry), is the audio input as a sample: the last 9 seconds, scrolling by on the waveform, and every mode plays it. A finger that stays still hears the input go by; a recorded gesture plays over new sound each time round. The input is only recorded while a track has LIVE selected. With LIVE chosen a FREEZE button appears at the right of this row: it stops taking the input, so what is on the screen stays and plays like any sample (tap again to go on).", (12, 390, 372, 56)),
     it("HIGHQ", "The interpolation quality used when the sample is played at another pitch.", (386, 390, 110, 56)),
 ]
 
@@ -233,7 +233,7 @@ MANUAL = {
         {"id": "looper_fx", "tab": "FX", "title": "FX: filter, crunch, sends", "items": LOOPER_FX, "size": [640, 480]},
         {"id": "looper_fx2", "tab": "FX2", "title": "FX2: tape and loop tricks", "items": LOOPER_FX2, "size": [640, 480]},
         {"id": "looper_setup", "tab": "SETUP", "title": "SETUP: options", "items": LOOPER_SETUP, "size": [640, 480]}]},
-    "samplr": {"title": "SAMPLR", "intro": "Open it with SONG, right after the Looper. It plays a sample from your pads with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
+    "samplr": {"title": "SAMPLR", "intro": "Open it with SONG, right after the Looper. It plays a sample from your pads, or the live input, with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
         {"id": "samplr_play", "tab": "SLICE", "title": "SLICE: cut into slices, play them with your fingers", "items": SAMPLR_PLAY, "size": [640, 480]},
         {"id": "samplr_tape", "tab": "TAPE", "title": "TAPE: scrub it like a tape", "items": SAMPLR_TAPE, "size": [640, 480]},
         {"id": "samplr_arp", "tab": "ARP", "title": "ARP: step through the spots you touch", "items": SAMPLR_ARP, "size": [640, 480]},

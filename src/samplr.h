@@ -20,6 +20,10 @@
 #define SM_CUTS   64             /* slice points: up to 64 slices */
 #define SM_OWIN   2048           /* transient search windows */
 #define SM_PADS   16
+#define SM_LIVE   0x300          /* the sample id of the LIVE source: the input as it comes, the last 5.9 s (looper.c claims its 36 pool entries) */
+#define SM_LIVE_LEN 450000       /* its length on the screen, frames (9.4 s): 150 columns of SM_LIVE_BIN; at most (SM_LIVE_NB - 1) * 8192 */
+#define SM_LIVE_BIN 3000
+#define SM_LIVE_NB  56           /* the buffer's blocks of 8192 frames (looper.c claims this many pool entries) */
 
 enum { SM_SLICER, SM_TAPE, SM_ARP, SM_GRAIN, SM_LOOP, SM_MODES };
 enum { SM_PAT_UP, SM_PAT_DOWN, SM_PAT_UPDN, SM_PAT_RND, SM_PAT_ORDER, SM_PATS };
@@ -46,6 +50,7 @@ struct smvoice {
     uint8_t c_loop, c_gate, held, rel;
     uint8_t on, loop, slice, vmode, c_mode, owner, _w[2];   /* vmode: the mode that played it; c_mode: ... that triggered it; owner: for a latched loop, 0 = played live, else the gesture layer + 1 */
     int32_t ipos, start, end;
+    int32_t vs, ve;                         /* LIVE: the slice as the screen has it (start, end), what a repeating slice goes back to; ipos / start / end are the buffer's own */
     float frac, rate, gain, env;            /* rate and gain are rewritten live by the GUI (tape) */
     float rate_s, g_prev;                   /* the rate the audio follows (slewed), the gain at the end of the last block (ramped to the new one) */
     int32_t wait, c_wait;                         /* frames into the block where the note starts */
@@ -174,6 +179,16 @@ struct smscr {
     uint8_t gout, _go[3];                   /* tracks out (fading or out) */
     uint8_t smute, mtop, mshown, _m;        /* out of time: a track left out of this block; any such block this report; the last report's */
     uint16_t gnow, gacc;                    /* grains sounding across all the tracks (last block / this block so far) */
+    /* LIVE: the input in a ring of SM_LIVE_NB blocks of 8192 frames (looper.c); lA frames have come in. The tracks play it in "buffer" coordinates: frame q is
+     * the ring's absolute frame lbase + q, lbase a multiple of 8192 that follows the screen's left edge (lA - SM_LIVE_LEN) down, so that the pool-block reader
+     * needs no change; lrem = how far the screen's left edge is into the buffer's frame 0. */
+    uint32_t lA;
+    int32_t lbase, lrem, ljump;
+    uint32_t lent[8];                       /* a block entry as the reader wants it (+4 left, +8 right, +0x14 valid frames), made on the spot */
+    uint32_t lcnt;                          /* frames in the bin being filled */
+    float lmn, lmx;                         /* ... its lowest and highest (left + right) / 2 */
+    int8_t lbn[160], lbx[160];              /* the bins finished (lowest, highest: -127..127 = full scale), by bin number mod 160 */
+    uint8_t lon, lfrz, _l[2];               /* recording (some track has LIVE; once on it stays on), frozen (the input is not taken) */
 };
 
 struct sm *samplr(void);                    /* the track the page shows; 0 until the looper's memory is up */
@@ -196,6 +211,11 @@ int looper_page_leader(void);               /* looper_page.c: the engine whose p
 int looper_guard_level(void);               /* looper.c: the looper's guard level, worst in the last second (0 = everything) */   /* from looper_stage: cycles before it, in the LIRA page's synth, and in run() (SAMPLR's included) */
 int samplr_run(float *bl, float *br, int n, float **snd);   /* snd: the looper's four send buses (delay L R, reverb L R) or 0; returns 1 if a send was fed */
 int looper_grid_exact(float beats, float sph, int n);   /* in looper.c: the same grid at its exact frame */
+int looper_live_ok(void);                   /* looper.c: the live buffer's 36 pool entries are ours */
+float *looper_live_buf(int slot, int ch);   /* ... one of them (8192 floats), ch 0 left, 1 right */
+int looper_input(const float **l, const float **r, int n);   /* ... this block's input, when it has n frames */
+int samplr_live_frozen(void);               /* the shown track plays LIVE and the input is frozen (1), or not (0), or does not play LIVE (-1) */
+void samplr_live_freeze(void);              /* toggle */
 double looper_clock_now(void);
 int looper_clock_on(void);
 void looper_filter(struct smfilt *st, float f, float res, float *l, float *r, int n);   /* in looper.c */
