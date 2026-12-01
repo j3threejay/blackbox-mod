@@ -64,7 +64,8 @@
   .shot { display: block; width: 100%; max-width: 320px; height: auto; margin: 2px 0 10px 28px; border: 1px solid var(--line); border-radius: 4px; image-rendering: pixelated; }
   input[type=file] { width: 100%; margin: 8px 0 0; color: inherit; }
   code { font-size: .85rem; }
-  .ascii { font: 400 clamp(5px, 1.5vw, 10.5px)/1.05 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 4px; overflow-x: auto; white-space: pre; user-select: none; }
+  main { container-type: inline-size; }
+  .ascii { font: 400 min(11px, calc(100cqw / 61))/1.05 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 4px; overflow: hidden; white-space: pre; user-select: none; }
   .ascii b { font-weight: 400; }
   .ascii .d0 { color: var(--text); font-weight: 700; }
   .ascii .d1 { color: var(--g1); } .ascii .d2 { color: var(--g2); } .ascii .d3 { color: var(--g3); } .ascii .d4 { color: var(--g4); } .ascii .d5 { color: var(--g5); } .ascii .d6 { color: var(--g6); }
