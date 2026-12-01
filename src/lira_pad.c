@@ -741,7 +741,7 @@ static void lira_pad_voice(const void *voice, void *buf, const uint8_t *pad)
 
 /* "LIRA" as a sixth pad-mode choice (the stock list has Sample, Clip, Slicer, Granular, New Rec). Behind it the pad is
    a Sample pad with Fidelity LIRA and Loop Mode on, which is what the rest of this file keys on. */
-static const char *const mode_names[6] = {"Sample", "Clip", "Slicer", "Granular", "New Rec", "DRONE-8"};
+static const char *const mode_names[6] = {"Sample", "Clip", "Slicer", "Granular", "New Rec", "ELIRA-8"};
 
 void mode_register(void *table, int param, const char *label, const char *const *names, int count, const char *xml)
 {
@@ -2369,13 +2369,13 @@ static unsigned rec_mask(void)
 
 static const char *const rec_tab[8][7] = {
     {"L+R", "Left", "Right", "Resam"},
-    {"L+R", "Left", "Right", "Resam", "DRONE"},
+    {"L+R", "Left", "Right", "Resam", "ELIRA"},
     {"L+R", "Left", "Right", "Resam", "BLOOP"},
-    {"L+R", "Left", "Right", "Resam", "DRONE", "BLOOP"},
+    {"L+R", "Left", "Right", "Resam", "ELIRA", "BLOOP"},
     {"L+R", "Left", "Right", "Resam", "SMPLR"},
-    {"L+R", "Left", "Right", "Resam", "DRONE", "SMPLR"},
+    {"L+R", "Left", "Right", "Resam", "ELIRA", "SMPLR"},
     {"L+R", "Left", "Right", "Resam", "BLOOP", "SMPLR"},
-    {"L+R", "Left", "Right", "Resam", "DRONE", "BLOOP", "SMPLR"},
+    {"L+R", "Left", "Right", "Resam", "ELIRA", "BLOOP", "SMPLR"},
 };
 
 void rec_input_register(void *table, int param, const char *label, const char *const *names, int count, const char *xml)

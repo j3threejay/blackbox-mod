@@ -97,21 +97,21 @@
     <summary>Good to know <span class="dim">(opening pages, saving, CPU, memory)</span></summary>
     <h3>Finding the pages</h3>
     <ul>
-      <li>Press <b>SONG</b> to step through the pages you picked, in this order: BLOOP 45000, SMPLR, Trigger2MIDI, DRONE-8, MCL, then the normal song screen. <b>BACK</b> steps back. A page you didn't pick is skipped.</li>
+      <li>Press <b>SONG</b> to step through the pages you picked, in this order: BLOOP 45000, SMPLR, Trigger2MIDI, ELIRA-8, MCL, then the normal song screen. <b>BACK</b> steps back. A page you didn't pick is skipped.</li>
       <li>BLOOP 45000 also opens with <b>MIX</b>, after Mixer, Mute and Solo.</li>
     </ul>
     <h3>Saving</h3>
     <ul>
-      <li><b>SAVE</b> (on BLOOP 45000's SETUP page, on SMPLR and on DRONE-8) writes BLOOP 45000's options, DRONE-8's settings and Trigger2MIDI's settings to the card with your project.</li>
+      <li><b>SAVE</b> (on BLOOP 45000's SETUP page, on SMPLR and on ELIRA-8) writes BLOOP 45000's options, ELIRA-8's settings and Trigger2MIDI's settings to the card with your project.</li>
       <li>Not saved: the loops you record, and SMPLR's own settings.</li>
     </ul>
     <h3>Processing power (CPU)</h3>
     <ul>
-      <li>The Blackbox has a fixed amount of audio processing power, and each machine takes a share on top of what the Blackbox already uses. Many ringing pad voices with Fidelity and Saturation, DRONE-8, and BLOOP 45000 tracks with effects all add up.</li>
+      <li>The Blackbox has a fixed amount of audio processing power, and each machine takes a share on top of what the Blackbox already uses. Many ringing pad voices with Fidelity and Saturation, ELIRA-8, and BLOOP 45000 tracks with effects all add up.</li>
       <li><b>Grain sounds are among the hungriest:</b> BLOOP 45000's GRAIN and SMOOTH pitch settings, and SMPLR's Grain mode (the more fingers, the more grains).</li>
-      <li>When the load gets high, nothing is cut off suddenly: parts fade out slowly. BLOOP 45000 tracks fade out and are muted (the page shows it), SMPLR tracks drop out, and DRONE-8 gives up its delay lines first. They come back by themselves when there is room again, or straight away when you open that page.</li>
+      <li>When the load gets high, nothing is cut off suddenly: parts fade out slowly. BLOOP 45000 tracks fade out and are muted (the page shows it), SMPLR tracks drop out, and ELIRA-8 gives up its delay lines first. They come back by themselves when there is room again, or straight away when you open that page.</li>
       <li>The machine whose page you opened last is the last to give way.</li>
-      <li>DRONE-8's MIX page shows the audio load at the top while you aren't turning anything. Opening big folders or samples on the SD card lowers the limits for a moment.</li>
+      <li>ELIRA-8's MIX page shows the audio load at the top while you aren't turning anything. Opening big folders or samples on the SD card lowers the limits for a moment.</li>
       <li>If the sound starts to drop out: use fewer BLOOP 45000 tracks with effects, less Grain, or fewer ringing pad voices.</li>
     </ul>
     <h3>Memory</h3>
@@ -195,7 +195,7 @@ const say = (t, c) => { $("status").textContent = t; $("status").className = c |
 const ORDER = ["looper", "samplr", "drone", "trig", "mcl"];           // the order shown
 const ID_ORDER = ["looper", "samplr", "trig", "drone", "mcl"];               // the order of ids in docs/combos.json
 const LABEL = {
-  looper: ["BLOOP 45000", ""], samplr: ["SMPLR (with live input)", ""], trig: ["Trigger2MIDI", ""], drone: ["DRONE-8", ""], mcl: ["MCL (experimental)", ""],
+  looper: ["BLOOP 45000", ""], samplr: ["SMPLR (with live input)", ""], trig: ["Trigger2MIDI", ""], drone: ["ELIRA-8", ""], mcl: ["MCL (experimental)", ""],
   tools: ["Tools settings", "Adds the machines' settings to the Rec and Clock tabs of Tools"], rec: ["Record onto a pad", "Adds the machines you picked to the pad recorder's Rec Input list"],
   clkmon: ["MIDI clock monitor", "Counts incoming MIDI clock, to find sync problems. Needs a machine"], crash: ["Restart record", "Notes what happened at the last restart, to help find bugs (shown on BLOOP 45000's SETUP page)"],
 };
@@ -205,12 +205,12 @@ const DESC = {
   looper_open: "Open with MIX (it comes after Mixer, Mute and Solo) or with SONG.",
   samplr: "Play a pad's sample or the live input like an instrument. Chop it into slices and play them with your fingers (Slice), scrub it like a tape (Tape), step through it as an arpeggiator (Arp), scatter it into a granular cloud (Grain), or loop a section (Loop). It can follow the Blackbox tempo, AUTO SLICE finds the hits for you, and a gesture recorder loops and layers what you play.",
   samplr_open: "Open with SONG, right after BLOOP 45000.",
-  drone: "An eight-voice drone synth in the spirit of the SOMA Lyra-8. The voices come in four pairs that you tune, bend and modulate each other with by touch, with two delays, LFOs, a chord mode and a gesture recorder that loops your moves. Learn MIDI controllers onto any knob or button.",
+  drone: "An eight-voice drone synth inspired by the SOMA Lyra-8 and the Elmyra, with MIDI in, so you can sequence it and play it from outside. The voices come in four pairs that you tune, bend and modulate each other with by touch, with two delays, LFOs, a chord mode and a gesture recorder that loops your moves. Learn MIDI controllers onto any knob or button.",
   drone_open: "Open with SONG, after Trigger2MIDI.",
   trig: "Turns drum hits on the Blackbox's two audio inputs into MIDI notes, sent out the MIDI jack, over USB, or internally into the Blackbox's own MIDI in (to play its pads). Sensitivity, threshold and dead time tune the detection, and presets (Kick, Bleed, Rolls and more) give you a starting point. It starts switched off: turn ENG on.",
   trig_open: "Open with SONG, after SMPLR.",
   mcl: "MegaCommand (MCL), made by jmamma, running on the Blackbox: a sequencer and controller for the Elektron Machinedrum, talking over the MIDI jack, with grid, mixer, delay, reverb and chromatic pages and a SAMPLE page to browse samples on the card. Built from MCL 5.10+ (MCL 5.10 with Euclidean sequencer, beat repeat and manual step).",
-  mcl_open: "Open with SONG, after DRONE-8.",
+  mcl_open: "Open with SONG, after ELIRA-8.",
 };
 
 let VER = {}, MAN = null;

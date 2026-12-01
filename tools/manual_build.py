@@ -71,7 +71,7 @@ LOOPER_SETUP = [
     it("SPEED PITCH", "How speed and pitch changes are made: TAPE (like a tape machine), GRAIN (granular) or SMOOTH (smoother, uses more CPU).", (172, 250, 310, 26)),
     it("BLOOP 45000 OUT", "Which output the looper plays to: OUT 1, 2 or 3.", (172, 280, 310, 26)),
     it("CLEAR ALL", "Clears every track. It asks once: press it again to confirm.", (174, 310, 222, 26)),
-    it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, DRONE-8 and Trigger2MIDI. The loops you recorded are not saved.", (414, 310, 220, 26)),
+    it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, ELIRA-8 and Trigger2MIDI. The loops you recorded are not saved.", (414, 310, 220, 26)),
     it("LOOP GAIN", "The loops' level (knob 1).", (16, 350, 300, 92)),
     it("MONITOR", "How much of the live input you hear while looping (knob 4).", (324, 350, 300, 92)),
 ]
@@ -88,7 +88,7 @@ def sm_strip(wave, enc):
         it("Waveform", wave, (20, 134, 602, 248)),
         it("Encoder corners", enc, (24, 140, 50, 18), (556, 140, 50, 18), (24, 356, 70, 18), (556, 356, 50, 18)),
         it("Sheet tabs", "PLAY (the mode's switches: the manual shows each mode on its own tab, SLICE to LOOP), REC (the take), FX, SMPL (the sample and the mode).", (12, 453, 490, 26)),
-        it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, DRONE-8 and Trigger2MIDI. SMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
+        it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, ELIRA-8 and Trigger2MIDI. SMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
     ]
 SM_STRIP = sm_strip("The sample with its slice markers. Touch it to play (up to four fingers); how high you touch sets volume (or pitch, with YP).",
                     "The four knobs: ATK attack (top-left), REL release (top-right), SLICES number of slices (bottom-left), VOL volume (bottom-right).")
@@ -242,7 +242,7 @@ MANUAL = {
         {"id": "samplr_rec", "tab": "REC", "title": "REC: the gesture take", "items": SAMPLR_REC, "size": [640, 480]},
         {"id": "samplr_fx", "tab": "FX", "title": "FX: filter, sends, envelope", "items": SAMPLR_FX, "size": [640, 480]},
         {"id": "samplr_smpl", "tab": "SMPL", "title": "SMPL: sample and mode", "items": SAMPLR_SMPL, "size": [640, 480]}]},
-    "drone": {"title": "DRONE-8", "intro": "Open it with SONG, after Trigger2MIDI. The eight voices are always at the bottom; the tab above them changes. The four encoders turn the four knobs of the orange-framed group.", "sheets": [
+    "drone": {"title": "ELIRA-8", "intro": "Open it with SONG, after Trigger2MIDI. The eight voices are always at the bottom; the tab above them changes. The four encoders turn the four knobs of the orange-framed group.", "sheets": [
         {"id": "drone_voices14", "tab": "VOICES", "title": "VOICES: one panel per pair", "items": DRONE_VOICES, "size": [640, 480]},
         {"id": "drone_sound", "tab": "SOUND", "title": "SOUND: delay and LFOs", "items": DRONE_SOUND, "size": [640, 480]},
         {"id": "drone_chord", "tab": "CHORD", "title": "CHORD: tonal space and voicing", "items": DRONE_CHORD, "size": [640, 480]},

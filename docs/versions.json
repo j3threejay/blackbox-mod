@@ -13,7 +13,7 @@
    "code_hash": "88e37c6c63a3790c"
   },
   "drone": {
-   "title": "DRONE-8",
+   "title": "ELIRA-8",
    "version": "1.1",
    "code_hash": "a383cbc2f7324369"
   },
@@ -34,7 +34,7 @@
    "date": "2026-12-01",
    "component": "patcher",
    "version": "1.12",
-   "text": "Names: the Looper is BLOOP 45000, SAMPLR is SMPLR (with live input); DRONE-8 and Trigger2MIDI keep theirs"
+   "text": "Names: the Looper is BLOOP 45000, SAMPLR is SMPLR (with live input); ELIRA-8 and Trigger2MIDI keep theirs"
   },
   {
    "date": "2026-12-01",
@@ -88,13 +88,13 @@
    "date": "2026-11-27",
    "component": "patcher",
    "version": "1.7",
-   "text": "Manual: page buttons under the picture, blue highlights, starts on item 1, picture and text side by side on wide screens; wording fixed (the BLOOP 45000's sends go to the Blackbox's own delay and reverb; the eight buttons are not round; DRONE-8 X:, CYCLE and VERB; SMPLR saves nothing of its own yet). New Good to know section: CPU, grains, memory, saving."
+   "text": "Manual: page buttons under the picture, blue highlights, starts on item 1, picture and text side by side on wide screens; wording fixed (the BLOOP 45000's sends go to the Blackbox's own delay and reverb; the eight buttons are not round; ELIRA-8 X:, CYCLE and VERB; SMPLR saves nothing of its own yet). New Good to know section: CPU, grains, memory, saving."
   },
   {
    "date": "2026-11-27",
    "component": "patcher",
    "version": "1.6",
-   "text": "A Manual pop-up for BLOOP 45000, SMPLR, DRONE-8 and Trigger2MIDI: a picture of every page with the controls numbered and highlighted, and what each does. Version numbers are larger."
+   "text": "A Manual pop-up for BLOOP 45000, SMPLR, ELIRA-8 and Trigger2MIDI: a picture of every page with the controls numbered and highlighted, and what each does. Version numbers are larger."
   },
   {
    "date": "2026-11-27",

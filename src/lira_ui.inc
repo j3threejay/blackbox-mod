@@ -419,7 +419,7 @@ static void draw_lira(void)
                                                    {"FAST", "SLOW", "VELOCITY", "MIDI LEARN"}};
     box(1, 1, P->w - 2, TOPBAR, C_BG);
     int learn = lira_ui_learn(0, 0) & 1;
-    text(6, 4, learn ? "MIDI LEARN!" : "DRONE-8", learn ? LU_SEL : C_WHITE, 1);
+    text(6, 4, learn ? "MIDI LEARN!" : "ELIRA-8", learn ? LU_SEL : C_WHITE, 1);
     int last = lira_ui_last(-1);
     q = b;
     *q = 0;
