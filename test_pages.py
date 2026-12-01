@@ -85,9 +85,9 @@ for hidden in itertools.product((0, 1), repeat=4):
         e.call("rec_input_register", 0x24060000, 0x9A, 0, 0, 4, 0)
         ptr, cnt = regs[0]
         got = [e.cstr(e.r32(ptr + 4 * i) & 0xFFFFFFFF) for i in range(cnt)]
-        exp_names = ["L+R", "Left", "Right", "Resam"] + [nm for nm, h in (("ELIRA", hidden[3]), ("BLOOP", hidden[0]), ("SMPLR", hidden[1])) if not h]
+        exp_names = ["L+R", "Left", "Right", "Resam"] + [nm for nm, h in (("ELIRA", hidden[3]), ("BLOOP", hidden[0]), ("SMPLER", hidden[1])) if not h]
         check(f"{tag}: Rec Input list", got == exp_names, got)
-        srcs = [{"ELIRA": 1, "BLOOP": 2, "SMPLR": 3}[nm] for nm in exp_names[4:]]
+        srcs = [{"ELIRA": 1, "BLOOP": 2, "SMPLER": 3}[nm] for nm in exp_names[4:]]
         for k in range(3):
             check(f"{tag}: Rec Input choice {4 + k} is source {srcs[k] if k < len(srcs) else 0}", ret("lira_rec_source", 4 + k) == (srcs[k] if k < len(srcs) else 0), ret("lira_rec_source", 4 + k))
 

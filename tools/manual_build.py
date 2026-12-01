@@ -77,7 +77,7 @@ LOOPER_SETUP = [
 ]
 
 def sm_strip(wave, enc):
-    """The strip every SMPLR sheet shares; the waveform and the four encoder corners are told per mode."""
+    """The strip every SMPLER sheet shares; the waveform and the four encoder corners are told per mode."""
     return [
         it("Track line", "The selected sample slot: track number, mode, number of slices, attack and release.", (14, 36, 360, 22)),
         it("Sample slots 1-6", "Six sample slots. Each keeps its own sample (taken from a pad), mode and settings.", (14, 66, 214, 54)),
@@ -88,7 +88,7 @@ def sm_strip(wave, enc):
         it("Waveform", wave, (20, 134, 602, 248)),
         it("Encoder corners", enc, (24, 140, 50, 18), (556, 140, 50, 18), (24, 356, 70, 18), (556, 356, 50, 18)),
         it("Sheet tabs", "PLAY (the mode's switches: the manual shows each mode on its own tab, SLICE to LOOP), REC (the take), FX, SMPL (the sample and the mode).", (12, 453, 490, 26)),
-        it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, ELIRA-8 and Trigger2MIDI. SMPLR's own settings are not saved yet.", (500, 452, 126, 26)),
+        it("SAVE", "Saves the mod's settings with the project: BLOOP 45000's options, ELIRA-8 and Trigger2MIDI. SMPLER's own settings are not saved yet.", (500, 452, 126, 26)),
     ]
 SM_STRIP = sm_strip("The sample with its slice markers. Touch it to play (up to four fingers); how high you touch sets volume (or pitch, with YP).",
                     "The four knobs: ATK attack (top-left), REL release (top-right), SLICES number of slices (bottom-left), VOL volume (bottom-right).")
@@ -233,7 +233,7 @@ MANUAL = {
         {"id": "looper_fx", "tab": "FX", "title": "FX: filter, crunch, sends", "items": LOOPER_FX, "size": [640, 480]},
         {"id": "looper_fx2", "tab": "FX2", "title": "FX2: tape and loop tricks", "items": LOOPER_FX2, "size": [640, 480]},
         {"id": "looper_setup", "tab": "SETUP", "title": "SETUP: options", "items": LOOPER_SETUP, "size": [640, 480]}]},
-    "samplr": {"title": "SMPLR", "intro": "Open it with SONG, right after BLOOP 45000. It plays a sample from your pads, or the live input, with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
+    "samplr": {"title": "SMPLER", "intro": "Open it with SONG, right after BLOOP 45000. It plays a sample from your pads, or the live input, with your fingers. The mode is picked on the SMPL sheet; the first five tabs show what each mode's PLAY sheet does.", "sheets": [
         {"id": "samplr_play", "tab": "SLICE", "title": "SLICE: cut into slices, play them with your fingers", "items": SAMPLR_PLAY, "size": [640, 480]},
         {"id": "samplr_tape", "tab": "TAPE", "title": "TAPE: scrub it like a tape", "items": SAMPLR_TAPE, "size": [640, 480]},
         {"id": "samplr_arp", "tab": "ARP", "title": "ARP: step through the spots you touch", "items": SAMPLR_ARP, "size": [640, 480]},
@@ -248,7 +248,7 @@ MANUAL = {
         {"id": "drone_chord", "tab": "CHORD", "title": "CHORD: tonal space and voicing", "items": DRONE_CHORD, "size": [640, 480]},
         {"id": "drone_mix", "tab": "MIX", "title": "MIX: output, pitch, gesture, feel", "items": DRONE_MIX, "size": [640, 480]},
         {"id": "drone_env", "tab": "CTRL", "title": "CTRL: envelopes, velocity, MIDI learn", "items": DRONE_CTRL, "size": [640, 480]}]},
-    "trig": {"title": "Trigger2MIDI", "intro": "Open it with SONG, after SMPLR. Plug drums or triggers into the two audio inputs. Tap a row to hand it to the four knobs (pink frame).", "sheets": [
+    "trig": {"title": "Trigger2MIDI", "intro": "Open it with SONG, after SMPLER. Plug drums or triggers into the two audio inputs. Tap a row to hand it to the four knobs (pink frame).", "sheets": [
         {"id": "trig_hits", "tab": "HITS", "title": "HITS: watch the hits", "items": TRIG_HITS, "size": [960, 672]},
         {"id": "trig_detect", "tab": "DETECT", "title": "DETECT: how hits are found", "items": TRIG_DETECT, "size": [960, 672]},
         {"id": "trig_out", "tab": "OUT", "title": "OUT: what is sent", "items": TRIG_OUT, "size": [960, 672]}]},

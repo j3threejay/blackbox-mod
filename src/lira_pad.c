@@ -2372,10 +2372,10 @@ static const char *const rec_tab[8][7] = {
     {"L+R", "Left", "Right", "Resam", "ELIRA"},
     {"L+R", "Left", "Right", "Resam", "BLOOP"},
     {"L+R", "Left", "Right", "Resam", "ELIRA", "BLOOP"},
-    {"L+R", "Left", "Right", "Resam", "SMPLR"},
-    {"L+R", "Left", "Right", "Resam", "ELIRA", "SMPLR"},
-    {"L+R", "Left", "Right", "Resam", "BLOOP", "SMPLR"},
-    {"L+R", "Left", "Right", "Resam", "ELIRA", "BLOOP", "SMPLR"},
+    {"L+R", "Left", "Right", "Resam", "SMPLER"},
+    {"L+R", "Left", "Right", "Resam", "ELIRA", "SMPLER"},
+    {"L+R", "Left", "Right", "Resam", "BLOOP", "SMPLER"},
+    {"L+R", "Left", "Right", "Resam", "ELIRA", "BLOOP", "SMPLER"},
 };
 
 void rec_input_register(void *table, int param, const char *label, const char *const *names, int count, const char *xml)

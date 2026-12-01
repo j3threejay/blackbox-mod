@@ -1373,7 +1373,7 @@ static void draw_samplr(void)
     box(1, ty - 1, P->w - 2, r1 - ty + SM_BH + 4, C_BG);
     if (!s) {
         box(1, 1, P->w - 2, TOPBAR, C_BG);
-        text(6, 4, "SMPLR: BLOOP MEMORY NOT READY", C_RED, 1);
+        text(6, 4, "SMPLER: BLOOP MEMORY NOT READY", C_RED, 1);
         return;
     }
     char nm[40], info[40];

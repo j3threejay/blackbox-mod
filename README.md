@@ -11,7 +11,7 @@ An unofficial feature mod for the **original 1010music Blackbox** (not the Black
 
 **Machines** (pick any of them, alone or together):
 - **BLOOP 45000**: four-track live looper.
-- **SMPLR**: slicing / tape sampler page.
+- **SMPLER**: slicing / tape sampler page.
 - **Trigger2MIDI**: drum triggers from the audio input to MIDI.
 - **ELIRA-8**: an eight-voice drone synth (after the LIRA-8).
 - **MCL** (experimental): MegaCommand on the Blackbox, a sequencer and controller for the Elektron Machinedrum over the MIDI jack.
@@ -42,7 +42,7 @@ sometimes still silent; chords need the pad out of Mono Poly Mode.
    1010music firmware update (hold BACK + INFO while powering on).
 
 **Two files when you pick a machine.** On some units the stock installer only writes the first half of the flash chip, so the patched `BLACKBOX.bin` stays small
-(about 0.78 MB, stock is 0.73 MB) and holds the core features. The machines (BLOOP 45000, SMPLR, Trigger2MIDI, ELIRA-8, MCL) are a second file, `BBEXTRA.BIN`: copy it
+(about 0.78 MB, stock is 0.73 MB) and holds the core features. The machines (BLOOP 45000, SMPLER, Trigger2MIDI, ELIRA-8, MCL) are a second file, `BBEXTRA.BIN`: copy it
 to the card root beside `BLACKBOX.bin`. The first time the Blackbox starts with both on the card it copies `BBEXTRA.BIN` into the second half of its flash itself
 (a few seconds, then one restart; leave the card in). Without `BBEXTRA.BIN`, or with one from another build, the machines stay out of sight and the rest works as usual.
 The unit only ever writes that second half, and only when it is empty or holds an earlier install of this mod; anything else it finds there it leaves alone.

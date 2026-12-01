@@ -33,7 +33,7 @@ def page(a):
 
 p0, p3, p2, p1 = page(0x080EED18), page(0x080EEDF0), page(0x080EEDA8), page(0x080EED60)
 check("Tools Main: the comp order, untouched by us (11 ids)", p0 == [0xBA, 0xB4, 0x1D0, 0xBB, 0xBC, 0xBD, 0x7F, 0xCD, 0xF6, 0xF7, 0x19B], [hex(v) for v in p0])
-check("Tools Rec tab: its three, then Mono Input, ELIRA-8 Out, SMPLR Out, Machine Filters (7)", p1 == [0x9D, 0xE1, 0xD5, 0x1A2, 0x1A3, 0x1A4, 0x1A5], [hex(v) for v in p1])
+check("Tools Rec tab: its three, then Mono Input, ELIRA-8 Out, SMPLER Out, Machine Filters (7)", p1 == [0x9D, 0xE1, 0xD5, 0x1A2, 0x1A3, 0x1A4, 0x1A5], [hex(v) for v in p1])
 check("Tools MIDI tab: untouched (stock six)", p2 == [0x76, 0xE2, 0x79, 0xD3, 0x71, 0x7B], [hex(v) for v in p2])
 lens = [len(page(0x080EED18 + 0x48 * k)) for k in range(4)]
 check("no Tools page has more than 12 ids (entry 12 of the stock builder's structure is the tab count: the bottom row)", all(n <= 12 for n in lens), lens)

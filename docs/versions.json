@@ -8,7 +8,7 @@
    "code_hash": "c89a3a5ae5856cdd"
   },
   "samplr": {
-   "title": "SMPLR",
+   "title": "SMPLER",
    "version": "1.2",
    "code_hash": "88e37c6c63a3790c"
   },
@@ -40,13 +40,13 @@
    "date": "2026-12-01",
    "component": "drone",
    "version": "1.1",
-   "text": "Rec Input list calls the machines BLOOP and SMPLR"
+   "text": "Rec Input list calls the machines BLOOP and SMPLER"
   },
   {
    "date": "2026-12-01",
    "component": "patcher",
    "version": "1.12",
-   "text": "Names: the Looper is BLOOP 45000, SAMPLR is SMPLR (with live input); ELIRA-8 and Trigger2MIDI keep theirs"
+   "text": "Names: the Looper is BLOOP 45000, SAMPLR is SMPLER (with live input); ELIRA-8 and Trigger2MIDI keep theirs"
   },
   {
    "date": "2026-12-01",
@@ -58,13 +58,13 @@
    "date": "2026-12-01",
    "component": "patcher",
    "version": "1.10",
-   "text": "The SMPLR page draws the LIVE source (FREEZE button, waveform redrawn about 19 times a second while it shows)"
+   "text": "The SMPLER page draws the LIVE source (FREEZE button, waveform redrawn about 19 times a second while it shows)"
   },
   {
    "date": "2026-12-01",
    "component": "looper",
    "version": "1.2",
-   "text": "Keeps 56 more pool blocks (about 9 % of the sample cache) for SMPLR's live input"
+   "text": "Keeps 56 more pool blocks (about 9 % of the sample cache) for SMPLER's live input"
   },
   {
    "date": "2026-12-01",
@@ -82,7 +82,7 @@
    "date": "2026-11-27",
    "component": "looper",
    "version": "1.1",
-   "text": "Grid line numbers for SMPLR's slice turns (no change in the BLOOP 45000 itself)"
+   "text": "Grid line numbers for SMPLER's slice turns (no change in the BLOOP 45000 itself)"
   },
   {
    "date": "2026-11-27",
@@ -100,13 +100,13 @@
    "date": "2026-11-27",
    "component": "patcher",
    "version": "1.7",
-   "text": "Manual: page buttons under the picture, blue highlights, starts on item 1, picture and text side by side on wide screens; wording fixed (the BLOOP 45000's sends go to the Blackbox's own delay and reverb; the eight buttons are not round; ELIRA-8 X:, CYCLE and VERB; SMPLR saves nothing of its own yet). New Good to know section: CPU, grains, memory, saving."
+   "text": "Manual: page buttons under the picture, blue highlights, starts on item 1, picture and text side by side on wide screens; wording fixed (the BLOOP 45000's sends go to the Blackbox's own delay and reverb; the eight buttons are not round; ELIRA-8 X:, CYCLE and VERB; SMPLER saves nothing of its own yet). New Good to know section: CPU, grains, memory, saving."
   },
   {
    "date": "2026-11-27",
    "component": "patcher",
    "version": "1.6",
-   "text": "A Manual pop-up for BLOOP 45000, SMPLR, ELIRA-8 and Trigger2MIDI: a picture of every page with the controls numbered and highlighted, and what each does. Version numbers are larger."
+   "text": "A Manual pop-up for BLOOP 45000, SMPLER, ELIRA-8 and Trigger2MIDI: a picture of every page with the controls numbered and highlighted, and what each does. Version numbers are larger."
   },
   {
    "date": "2026-11-27",
