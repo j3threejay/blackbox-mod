@@ -38,8 +38,8 @@ SETS = {
     "tools":    dict(feature="tools", title="Tools settings: Mono Input, ELIRA-8 / SMPLER Out, Machine Filters, Clock Out 2, Clock Level",
                      requires=["comp"], evidence="doc",
                      note="comp registers the settings, tools only shows them. Without a machine the settings do nothing useful."),
-    "b2":       dict(feature="bank2", title="Flash bank 2: the card loader for BBEXTRA.BIN (the machines' code), which every machine needs", requires=[], evidence="code",
-                     note="On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop."),
+    "b2":       dict(feature="bank2", title="Flash bank 2: the card loader for BBEXTRA.BIN (the machines' code), which every machine needs", requires=["cpu"], evidence="code",
+                     note="Needs `cpu`: its boot hook forgets last boot's pairing verdict (b2_boot) and copies the core's ITCM code. On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop."),
     "looper":   dict(feature="looper", title="BLOOP 45000, and the doorway to the SMPLER, TRIG (Trigger2MIDI), ELIRA-8 and MCL pages",
                      requires=["solo", "b2"], evidence="doc+code",
                      note="The SONG button cycles BLOOP 45000 -> SMPLER -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of "

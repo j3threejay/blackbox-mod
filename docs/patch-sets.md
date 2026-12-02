@@ -25,7 +25,7 @@ Order: the table order is the order `patch.py` takes and the web patcher applies
 | `savexml` | core | - | 5 | 20 | Save / Save As / Pack written by streaming (stock ran out of memory on big projects and restarted) |
 | `fx2` | core | - | 4 | 16 | Reverb Type (Plate / Room) |
 | `munchi` | core | - | 6 | 24 | Delay Type (Delay / Munchi) |
-| `b2` | bank2 | - | 3 | 12 | Flash bank 2: the card loader for BBEXTRA.BIN (the machines' code), which every machine needs |
+| `b2` | bank2 | `cpu` | 3 | 12 | Flash bank 2: the card loader for BBEXTRA.BIN (the machines' code), which every machine needs |
 | `looper` | looper | `solo`, `b2` | 15 | 60 | BLOOP 45000, and the doorway to the SMPLER, TRIG (Trigger2MIDI), ELIRA-8 and MCL pages |
 | `hide_looper` | pages | `looper` | 0 | 0 | Leave out BLOOP 45000 page (MAIN / FX / SETUP / MORE) |
 | `hide_samplr` | pages | `looper` | 0 | 0 | Leave out the SMPLER page |
@@ -43,7 +43,7 @@ Order: the table order is the order `patch.py` takes and the web patcher applies
 Notes:
 
 - `tools`: comp registers the settings, tools only shows them. Without a machine the settings do nothing useful.
-- `b2`: On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop.
+- `b2`: Needs `cpu`: its boot hook forgets last boot's pairing verdict (b2_boot) and copies the core's ITCM code. On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop.
 - `looper`: The SONG button cycles BLOOP 45000 -> SMPLER -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of BLOOP 45000 page (looper_page.c), so SMPLER, Trigger2MIDI and the ELIRA-8 page cannot be left out while `looper` is in, nor offered without it.
 - `hide_drone`: Without `hide_drone` the ELIRA-8 page is in the round, and it needs the engine: `lira` (see PAGE_NEEDS).
 - `lira`: The ELIRA-8 page itself is part of `looper`; without `looper` the engine is only the pad mode.

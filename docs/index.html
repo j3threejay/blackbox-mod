@@ -169,10 +169,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p></details>
     <p class="dim" style="margin:0">Get <b>blackbox 3.1.9</b> from <a href="https://1010music.com/downloads">1010music.com/downloads</a> and choose the <code>BLACKBOX.bin</code> inside.</p>
     <input id="f" type="file" accept=".bin">
     <div id="status"></div>
+    <p class="fine" id="twonote" hidden style="margin:10px 0 6px">Copy both files to the card and update normally. The first time, the Blackbox copies <code>BBEXTRA.BIN</code> by itself and <b>REBOOTS</b> after a few seconds: wait for it.</p>
     <div id="dl"></div>
-    <div id="twonote" hidden>
-      <p style="margin:14px 0 6px;font-size:1.15rem"><b>"Unable to verify"?</b></p>
-      <p class="fine" style="margin:0 0 8px">Your Blackbox only takes a smaller file: use 2 files. Copy both to the card and update normally. The first time, the Blackbox copies <code>BBEXTRA.BIN</code> by itself and <b>REBOOTS</b> after a few seconds: wait for it.</p>
+    <div id="onenote" hidden>
+      <p class="fine" style="margin:14px 0 6px">Prefer one file? Only if your Blackbox accepts a big <code>BLACKBOX.bin</code> (about 1 MB; with MCL about 1.4 MB). If it says "unable to verify", use the 2 files above.</p>
       <div id="dl2"></div>
     </div>
   </div>
@@ -316,16 +316,19 @@ async function run() {
     return a;
   };
   $("dl2").innerHTML = "";
-  $("twonote").hidden = !res.extra;
-  const single = res.full || res.main;                 // one file is the default: with the machines it carries both parts (the installer writes bank 2 itself, the loader has nothing to do)
-  dl("dl", single, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream");
+  $("twonote").hidden = $("onenote").hidden = !res.extra;
   const built = [VER.name ? `${VER.name} ${VER.version}` : "", ...sel.parts.filter(p => VER.machines && VER.machines[p]).map(p => `${VER.machines[p].title} ${VER.machines[p].version}`), ...(sel.parts.includes("mcl") ? ["MCL"] : [])].filter(Boolean).join(", ");
   const head = `Stock ${data.stock_version} confirmed. Built with ${built}.`, tail = "\nChange the boxes above and it is made again.";
-  say(`${head}\nBLACKBOX.bin: ${single.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(single)}${tail}`, "ok");
-  if (res.extra) {                                      // the 2 files: only described once asked for
-    const two = `${head}\nBLACKBOX.bin: ${res.main.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.main)}\nBBEXTRA.BIN: ${res.extra.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.extra)}\nUnzip it and copy BOTH files to the card root.${tail}`;
-    dl("dl2", BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra }), "blackbox-mod.zip", "2 files (zip)", "application/zip").addEventListener("click", () => say(two, "ok"));
+  if (!res.extra) {                                    // no machine: one small file
+    dl("dl", res.main, "BLACKBOX.bin", "Download BLACKBOX.bin", "application/octet-stream");
+    say(`${head}\nBLACKBOX.bin: ${res.main.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.main)}${tail}`, "ok");
+    return;
   }
+  // with the machines: 2 files in a zip are the default (any unit takes them); one big file is the option (the installer writes bank 2 itself, the loader has nothing to do)
+  dl("dl", BBApply.zip({ "BLACKBOX.bin": res.main, "BBEXTRA.BIN": res.extra }), "blackbox-mod.zip", "Download 2 files (zip)", "application/zip");
+  say(`${head}\nBLACKBOX.bin: ${res.main.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.main)}\nBBEXTRA.BIN: ${res.extra.length.toLocaleString()} bytes, SHA-256 ${await BBApply.sha256(res.extra)}\nUnzip it and copy BOTH files to the card root.${tail}`, "ok");
+  const one = res.full, oneSha = await BBApply.sha256(one);
+  dl("dl2", one, "BLACKBOX.bin", "One file", "application/octet-stream").addEventListener("click", () => say(`${head}\nBLACKBOX.bin (one file): ${one.length.toLocaleString()} bytes, SHA-256 ${oneSha}${tail}`, "ok"));
 }
 
 $("f").addEventListener("change", async e => {
