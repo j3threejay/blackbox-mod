@@ -2508,6 +2508,24 @@ static void out_bus(void *bufs, int o, int n, float *l, float *r, float **ol, fl
     }
 }
 
+/* Tools "Mono Out" (o = 1..3: Out 1..3): left and right of that output become their average, for a stereo jack into one mono input. Out 1 is this stage's own buffer
+ * (l, r); Out 2 / 3 are looked at without waking them (an unused bus is left alone). */
+void looper_mono_out(void *bufs, int o, int n, float *l, float *r)
+{
+    float *bl = l, *br = r;
+    if (o < 1 || o > 3)
+        return;
+    if (o > 1) {
+        uint32_t *b = (uint32_t *)fw_buf_of(bufs, (unsigned)(o - 1));
+        bl = br = 0;
+        if (b && fw_frames(b) >= n && b[1] != 0)
+            fw_stereo(b, &bl, &br);
+    }
+    if (bl && br)
+        for (int i = 0; i < n; i++)
+            bl[i] = br[i] = (bl[i] + br[i]) * 0.5f;
+}
+
 void looper_stage(uint8_t *obj, void *bufs)
 {
     if (S->magic != MAGIC || !S->ok)
@@ -2571,6 +2589,7 @@ void looper_stage(uint8_t *obj, void *bufs)
         crash_bc(BC_AUDIO, BCA_STAGE);
         uint32_t c_y = *(volatile uint32_t *)0xe0001004u - c_l;
         samplr_stage_prof(pre, c_l - c_in, c_y);
+        looper_mono_out(bufs, tools_get(T_MONOOUT), n, l, r);               /* Tools "Mono Out": that output's left and right summed (after every machine has added its sound) */
         DSP()->gd.t_out = *(volatile uint32_t *)0xe0001004u | 1u;   /* (looper_block_done: what came after) */
         crash_bc(BC_AUDIO, 0);
     }

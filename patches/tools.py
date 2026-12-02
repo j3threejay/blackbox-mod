@@ -10,6 +10,6 @@ NOT checked on the unit: how the stock Tools screen shows them."""
 import struct
 
 PATCHES = [
-    (0x080EED60 + 6, struct.pack("<4H", 0, 0, 0, 0), struct.pack("<4H", 0x1A2, 0x1A3, 0x1A4, 0x1A5)),     # Rec: 3 ids, then the new four (7 in all)
+    (0x080EED60 + 6, struct.pack("<5H", 0, 0, 0, 0, 0), struct.pack("<5H", 0x1A2, 0x1A3, 0x1A4, 0x1A5, 0x1A6)),     # Rec: 3 ids, then the new five (8 in all: one knob page)
     (0x080EEDF0 + 8, struct.pack("<2H", 0, 0), struct.pack("<2H", 0x1A0, 0x1A1)),                           # clock page: ef f0 10f 110, then the terminator
 ]

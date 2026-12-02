@@ -33,7 +33,7 @@ def page(a):
 
 p0, p3, p2, p1 = page(0x080EED18), page(0x080EEDF0), page(0x080EEDA8), page(0x080EED60)
 check("Tools Main: the comp order, untouched by us (11 ids)", p0 == [0xBA, 0xB4, 0x1D0, 0xBB, 0xBC, 0xBD, 0x7F, 0xCD, 0xF6, 0xF7, 0x19B], [hex(v) for v in p0])
-check("Tools Rec tab: its three, then Mono Input, ELIRA-8 Out, SMPLER Out, Machine Filters (7)", p1 == [0x9D, 0xE1, 0xD5, 0x1A2, 0x1A3, 0x1A4, 0x1A5], [hex(v) for v in p1])
+check("Tools Rec tab: its three, then Mono Input, ELIRA-8 Out, SMPLER Out, Machine Filters, Mono Out (8)", p1 == [0x9D, 0xE1, 0xD5, 0x1A2, 0x1A3, 0x1A4, 0x1A5, 0x1A6], [hex(v) for v in p1])
 check("Tools MIDI tab: untouched (stock six)", p2 == [0x76, 0xE2, 0x79, 0xD3, 0x71, 0x7B], [hex(v) for v in p2])
 lens = [len(page(0x080EED18 + 0x48 * k)) for k in range(4)]
 check("no Tools page has more than 12 ids (entry 12 of the stock builder's structure is the tab count: the bottom row)", all(n <= 12 for n in lens), lens)
@@ -55,8 +55,8 @@ for x in md.disasm(stock[0x0808C000 - 0x08040000:0x08090000 - 0x08040000], 0x080
     m = re.match(r"r1, #(0x[0-9a-f]+|\d+)$", x.op_str)
     if x.mnemonic in ("mov", "movw", "movs", "mov.w") and m:
         ids.add(int(m.group(1), 0))
-check("ids 0x1a0..0x1a5 are not registered by the stock firmware (stock goes to 0x19b)", not any(0x1A0 <= v <= 0x1A5 for v in ids), sorted(hex(v) for v in ids if v >= 0x190))
-check("... and are inside the registration table (500 slots)", 0x1A5 < 500)
+check("ids 0x1a0..0x1a6 are not registered by the stock firmware (stock goes to 0x19b)", not any(0x1A0 <= v <= 0x1A6 for v in ids), sorted(hex(v) for v in ids if v >= 0x190))
+check("... and are inside the registration table (500 slots)", 0x1A6 < 500)
 
 # tools_get through the real lookup (e.call returns the recorded calls: the result is r0)
 from unicorn.arm_const import UC_ARM_REG_R0
