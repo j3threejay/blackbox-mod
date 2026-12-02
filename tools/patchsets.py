@@ -52,7 +52,7 @@ SETS = {
     "hide_drone":  dict(feature="pages", title="Leave out the ELIRA-8 page", requires=["looper"], evidence="code",
                         note="Without `hide_drone` the ELIRA-8 page is in the round, and it needs the engine: `lira` (see PAGE_NEEDS)."),
     "clkmon":   dict(feature="diag", title="MIDI clock monitor (diagnostics)", requires=["looper"], evidence="doc"),
-    "lira":     dict(feature="drone", title="ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn", requires=["filter", "b2"], evidence="doc",
+    "lira":     dict(feature="drone", title="ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn", requires=["b2"], evidence="doc",
                      note="The ELIRA-8 page itself is part of `looper`; without `looper` the engine is only the pad mode."),
     "lirarec":  dict(feature="drone", title="Record ELIRA-8 / BLOOP 45000 / SMPLER onto a pad (Rec Input)", requires=["b2"], evidence="test",
                      note="Does not need `lira`: test_lira_rec passes on an image without it (checked). The list only offers the machines whose page is in the image."),
