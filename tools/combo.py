@@ -58,21 +58,26 @@ def expand(names):
 
 def parse_parts(names):
     """`parts=samplr,trig addons=tools,save` -> (parts, addons) or None when the names are plain sets / presets."""
-    parts = addons = None
+    parts = addons = core = None
     for n in names:
         if n.startswith("parts="):
             parts = [x for x in n[6:].split(",") if x]
         elif n.startswith("addons="):
             addons = [x for x in n[7:].split(",") if x]
-    if parts is None and addons is None:
+        elif n.startswith("core="):                            # core=all | core=none | core=filter,od ...: the 3.1.n features (default: all)
+            core = list(PS.CORE_FEATURES) if n[5:] == "all" else [x for x in n[5:].split(",") if x and x != "none"]
+    if parts is None and addons is None and core is None:
         return None
+    for x in core or []:
+        if x not in PS.CORE_FEATURES:
+            raise SystemExit(f"unknown core feature {x} (core features: {' '.join(PS.CORE_FEATURES)})")
     for x in parts or []:
         if x not in PS.FEATURES:
             raise SystemExit(f"unknown part {x} (parts: {' '.join(PS.FEATURES)})")
     for x in addons or []:
         if x not in PS.ADDONS:
             raise SystemExit(f"unknown add-on {x} (add-ons: {' '.join(PS.ADDONS)})")
-    return parts or [], addons or []
+    return parts or [], addons or [], core
 
 
 def resolve(names):
@@ -102,9 +107,9 @@ def problems(sets):
     return out
 
 
-def from_parts(parts, addons=()):
+def from_parts(parts, addons=(), core=None):
     """The sets of a free combination: parts = some of looper samplr trig drone mcl, addons = some of tools rec clkmon crash. Returns the sets in order."""
-    parts, sets = set(parts), list(PS.CORE)
+    parts, sets = set(parts), (list(PS.CORE) if core is None else [s for f in core for s in PS.CORE_FEATURES[f]["sets"]])
     for p in parts:
         sets += PS.FEATURES[p]["sets"]
     if parts & {"looper", "samplr", "trig", "drone", "mcl"}:
@@ -118,7 +123,7 @@ def from_parts(parts, addons=()):
 def combo_id(sets, names=None):
     pa = parse_parts(names or [])
     if pa:
-        return "p-" + "-".join(pa[0]) + ("_a-" + "-".join(pa[1]) if pa[1] else "")
+        return "p-" + "-".join(pa[0]) + ("_a-" + "-".join(pa[1]) if pa[1] else "") + ("_c-" + ("-".join(pa[2]) or "none") if pa[2] is not None else "")
     if names and len(names) == 1 and names[0] in PS.PRESETS and resolve(names) == resolve(PS.PRESETS[names[0]]["sets"]):
         return names[0]
     return "+".join(sets)
@@ -378,7 +383,7 @@ def cmd_test(a):
                  tested_at=datetime.date.today().isoformat(), source_rev=git_rev(), cave_bytes=cave_n, cave_limit=PS.CAVE_LIMIT, cave_sha256=cave_sha)
     pa = parse_parts(a.names)
     if pa:
-        entry.update(parts=pa[0], addons=pa[1], title="parts: " + (", ".join(pa[0]) or "-") + ("; add-ons: " + ", ".join(pa[1]) if pa[1] else ""))
+        entry.update(parts=pa[0], addons=pa[1], core=pa[2], title="parts: " + (", ".join(pa[0]) or "-") + ("; add-ons: " + ", ".join(pa[1]) if pa[1] else ""))
     if needs_mcl(sets):
         ok, why = blob_ok()
         if not ok:
@@ -392,7 +397,7 @@ def cmd_test(a):
     os.makedirs(dst, exist_ok=True)
     shutil.copy2(image, os.path.join(dst, "BLACKBOX.bin"))
     entry.update(image_bytes=size, image_sha256=sha, scope="fast" if a.fast else "full")
-    files = [f for f in test_files() if applicable(test_info(f), sets, f) and (not a.only or f in a.only)]
+    files = [f for f in test_files() if (test_info(f)["kind"] == "image" if a.force else applicable(test_info(f), sets, f)) and (not a.only or f in a.only)]
     if a.fast:                                                          # the tests that look at hooks, only: the others run on `all` and do not depend on which hooks are in
         sens = json.load(open(os.path.join(ROOT, "docs", "test-sensitivity.json")))["hook_sensitive"]
         files = [f for f in files if (f in sens or f in PS.TEST_PAGES) and f not in PS.SLOW_CORE_ONLY]
@@ -579,6 +584,7 @@ def main():
             p.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
             p.add_argument("--only", nargs="+")
             p.add_argument("--record", action="store_true")
+            p.add_argument("--force", action="store_true", help="run every image test on this combination, also those that name sets it does not have (a probe: tests of an absent feature fail by design)")
             p.add_argument("--fast", action="store_true", help="only the hook-sensitive tests and the page tests (docs/test-sensitivity.json)")
     p = sp.add_parser("host")
     p.add_argument("-j", "--jobs", type=int, default=os.cpu_count())

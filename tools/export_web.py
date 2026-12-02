@@ -85,6 +85,7 @@ out = {
     "canon": [s for s in PS.CANON if s in sets or s == "cave"],
     "requires": {s: PS.SETS[s]["requires"] for s in PS.CANON if s in sets or s == "cave"},
     "core": PS.CORE,
+    "core_features": {k: {"title": v["title"], "sets": v["sets"]} for k, v in PS.CORE_FEATURES.items()},
     "parts": {k: {"title": d["title"], "sets": d["sets"], "hide": d["hide"], "available": True} for k, d in PS.FEATURES.items() if k != "mcl" or have_mcl},
     "addons": {k: {"title": d["title"], "sets": d["sets"], "group": d.get("group", "addons")} for k, d in PS.ADDONS.items()},
     "always": ["looper", "lirasave"],

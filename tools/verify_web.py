@@ -22,12 +22,13 @@ for r in range(len(parts_all) + 1):
             for addons in itertools.combinations(addons_all, k):
                 if "clkmon" in addons and not parts:
                     continue                                   # (the page disables it: the monitor needs a machine)
-                cases.append((list(parts), list(addons)))
+                for core in ([], list(PS.CORE_FEATURES), ["filter", "od"], ["solo", "cpu", "comp"]):      # none, all, and two mixed picks
+                    cases.append((list(parts), list(addons), core))
 if "--quick" in sys.argv:
-    cases = cases[::9]
+    cases = cases[::11]
 out = []
-for parts, addons in cases:
-    sets = C.from_parts(parts, addons)
+for parts, addons, core in cases:
+    sets = C.from_parts(parts, addons, core)
     assert not C.problems(sets), (parts, addons, C.problems(sets))
     r = subprocess.run([sys.executable, "patch.py"] + sets, cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-400:]
@@ -36,7 +37,7 @@ for parts, addons in cases:
     sha = hashlib.sha256(open(os.path.join(d, "BLACKBOX.bin"), "rb").read()).hexdigest()
     if os.path.exists(os.path.join(d, "BBEXTRA.BIN")):
         sha += "+" + hashlib.sha256(open(os.path.join(d, "BBEXTRA.BIN"), "rb").read()).hexdigest()
-    out.append(dict(parts=parts, addons=addons, sets=sets, sha=sha))
+    out.append(dict(parts=parts, addons=addons, core=core, sets=sets, sha=sha))
     shutil.rmtree(d)
 os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, "out", "web_cases.json"), "w"))

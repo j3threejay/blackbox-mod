@@ -10,7 +10,7 @@ const cases = JSON.parse(fs.readFileSync(process.argv[2]));
   if ((await A.sha256(stock)) !== data.stock_sha256) throw new Error("stock hash");
   let bad = 0;
   for (const c of cases) {
-    const sets = A.resolve(data, c.parts, c.addons);
+    const sets = A.resolve(data, c.parts, c.addons, c.core);
     const same = JSON.stringify(sets) === JSON.stringify(c.sets);
     const pr = A.problems(data, sets);
     const r = A.apply(stock, data, sets);

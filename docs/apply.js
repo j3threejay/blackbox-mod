@@ -10,8 +10,8 @@
   const PAGES = ["looper", "samplr", "trig", "drone"];
 
   /* parts (some of looper samplr trig drone) + add-ons -> the sets, in the canonical order. Mirrors tools/combo.py from_parts() / resolve(). */
-  function resolve(data, parts, addons) {
-    const sets = [...data.core];
+  function resolve(data, parts, addons, core) {
+    const sets = core === undefined ? [...data.core] : core.flatMap(f => data.core_features[f].sets);   // core: the 3.1.n features ticked (undefined = all)
     for (const p of parts) {
       if (!data.parts[p].available) throw new Error(data.parts[p].title + " is not available in this patcher yet");
       sets.push(...data.parts[p].sets);

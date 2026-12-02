@@ -74,6 +74,25 @@ TEST_ONLY = ["mclpad", "mclspy", "version_tag"]
 
 CORE = [s for s in CANON if s in SETS and SETS[s]["feature"] == "core"]
 
+# The 3.1.n features as the page offers them: each can be left out (the machines do not need them, except what `requires` pulls in: Mixer Solo and the CPU meter's boot hook
+# for the looper host and the bank 2 loader, the Fidelity / filter hooks for ELIRA-8, the compressor's settings for the Tools page). Unticked = the stock sound and screens.
+CORE_FEATURES = {
+    "solo":   dict(title="Mixer Solo", sets=["solo"]),
+    "slice":  dict(title="Slicer knobs (Start / End / Zoom)", sets=["slice"]),
+    "duck":   dict(title="Pad-1 ducker", sets=["duck"]),
+    "chord":  dict(title="Keys chords", sets=["chord"]),
+    "cond":   dict(title="Note conditions 1:2 .. 8:8", sets=["cond"]),
+    "filter": dict(title="Fidelity modes and the state-variable pad filter (changes how some stock presets sound)", sets=["filter"]),
+    "od":     dict(title="Saturation: a softer pad overdrive (changes how some stock presets sound)", sets=["od"]),
+    "comp":   dict(title="Master compressor models", sets=["comp"]),
+    "fx2":    dict(title="Reverb Type (Plate / Room)", sets=["fx2"]),
+    "munchi": dict(title="Delay Type (Delay / Munchi)", sets=["munchi"]),
+    "seqfix": dict(title="Sequencer: a note just ahead of the playhead plays", sets=["seqfix"]),
+    "savexml": dict(title="Save / Save As / Pack by streaming (big projects)", sets=["savexml"]),
+    "cpu":    dict(title="CPU meter on the version label", sets=["cpu"]),
+}
+assert sorted(s for f in CORE_FEATURES.values() for s in f["sets"]) == sorted(CORE), "every core set is a core feature"
+
 # Presets: the combinations that are tested and offered. A preset is a list of sets; requirements are added by tools/combo.py.
 # All the machine pages (BLOOP 45000, SMPLER, TRIG, ELIRA-8) come together with `looper` (see its note); the presets below differ by what is wired around them.
 PRESETS = {
