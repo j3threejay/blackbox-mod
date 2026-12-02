@@ -41,8 +41,8 @@ SETS = {
     "b2":       dict(feature="bank2", title="Flash bank 2: the card loader for BBEXTRA.BIN (the machines' code), which every machine needs", requires=["cpu"], evidence="code",
                      note="Needs `cpu`: its boot hook forgets last boot's pairing verdict (b2_boot) and copies the core's ITCM code. On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop."),
     "looper":   dict(feature="looper", title="BLOOP 45000, and the doorway to the SMPLER, TRIG (Trigger2MIDI), ELIRA-8 and MCL pages",
-                     requires=["solo", "b2"], evidence="doc+code",
-                     note="The SONG button cycles BLOOP 45000 -> SMPLER -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of "
+                     requires=["solo", "b2", "seqfix", "munchi"], evidence="doc+code",
+                     note="Needs `seqfix` (its hooks hand the sequencer's clock to BLOOP 45000, SMPLER and Trigger2MIDI: looper_clock, t2m_seq) and `munchi` (its delay hook joins the BLOOP 45000 delay send into the delay: looper_fx_inject). The SONG button cycles BLOOP 45000 -> SMPLER -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of "
                           "BLOOP 45000 page (looper_page.c), so SMPLER, Trigger2MIDI and the ELIRA-8 page cannot be left out while `looper` is in, nor offered without it."),
     # The pages the `looper` hooks host. Without any of these sets every page is there; each one takes its page out of the SONG round, BACK, MIX and the pad
     # recorder's Rec Input list. Markers: patches/cave.py sets the bytes (bb_hide) from the set list.

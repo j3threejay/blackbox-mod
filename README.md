@@ -30,6 +30,8 @@ was forked from (see `THIRD_PARTY.md`).
 
 **Heads up: the core is always on and changes how some stock presets sound.** The pad filter is a different design (still 12 dB by default, with an optional 24 dB Slope, and it adds drive and growl at high Res) and the pad overdrive curve is softer, so a preset with a high Res or any Overdrive set will sound different. Back up your SD card and keep your stock `BLACKBOX.bin`: installing it brings the stock sound back. Also, unticking a machine only hides its page; its code stays in the file.
 
+**The 3.1.n features are optional.** On the patcher page they are in the "Core features" box, all off by default. A machine pulls in what it really needs (Mixer Solo, the sequencer-clock and delay hooks, the CPU meter's boot hook, and for ELIRA-8 the Fidelity / filter hooks); those show "needed by your picks".
+
 Known issues: solo can stick after un-soloing (unmute in Mute mode); a note placed very close ahead of the playhead is
 sometimes still silent; chords need the pad out of Mono Poly Mode.
 
