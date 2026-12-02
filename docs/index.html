@@ -159,9 +159,7 @@ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
 LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p></details>
-    <details id="coredet"><summary><b>Core features</b> <span class="dim">(from Justin Joe's mod; all off by default, so the stock sound stays)</span></summary>
-      <div id="corefeat"></div>
-    </details>
+    <label class="opt"><input type="checkbox" id="coreall"><span><b>Also add Justin Joe's mod features</b> <span class="dim">Solo, slicer knobs, ducker, chords, note conditions, Fidelity modes and filter, saturation, compressor models, Room reverb, Munchi delay, streamed saving. Off keeps the stock sound; on changes how some stock presets sound.</span></span></label>
     <h2>Add-ons</h2><div id="addons"></div>
     <h2>Diagnostics</h2><div id="diagnostics"></div>
     <div id="state"></div>
@@ -292,7 +290,7 @@ function box(parent, id) {
   }
   l.querySelector("input").addEventListener("change", refresh);
 }
-const ids = () => ({ parts: ID_ORDER.filter(p => $(p) && $(p).checked), addons: Object.keys(data.addons).filter(a => $(a).checked), core: Object.keys(data.core_features).filter(f => $("core_" + f).checked) });
+const ids = () => ({ parts: ID_ORDER.filter(p => $(p) && $(p).checked), addons: Object.keys(data.addons).filter(a => $(a).checked), core: $("coreall").checked ? undefined : [] });      // (undefined = all of them)
 
 function refresh() {
   const sel = ids();
@@ -301,10 +299,6 @@ function refresh() {
   $("clkmon").closest("label").classList.toggle("off", !sel.parts.length);
   $("mclnotice").hidden = !($("mcl") && $("mcl").checked);
   const sets = BBApply.resolve(data, sel.parts, sel.addons, sel.core), pr = BBApply.problems(data, sets);
-  for (const f of Object.keys(data.core_features)) {          // a feature a picked machine needs is in the file anyway: say so
-    const need = data.core_features[f].sets.every(s => sets.includes(s)) && !$("core_" + f).checked;
-    $("coreneed_" + f).textContent = need ? " (needed by your picks)" : "";
-  }
   $("state").innerHTML = pr.length ? `<span class="err">${pr.join("; ")}</span>` : "";
   if (stock) run();
 }
@@ -360,12 +354,7 @@ fetch("versions.json").then(r => r.json()).catch(() => ({})).then(v => VER = v).
     $("whatsnew").hidden = !(VER.changes || []).length;
   }
   for (const p of ORDER) if (d.parts[p]) box($("parts"), p);
-  for (const f of Object.keys(d.core_features)) {
-    const l = document.createElement("label"); l.className = "opt";
-    l.innerHTML = `<input type="checkbox" id="core_${f}"><span><b>${d.core_features[f].title}</b><span class="dim" id="coreneed_${f}"></span></span>`;
-    l.querySelector("input").addEventListener("change", refresh);
-    $("corefeat").appendChild(l);
-  }
+  $("coreall").addEventListener("change", refresh);
   for (const a of Object.keys(d.addons)) box($(d.addons[a].group), a);
   for (const a of Object.keys(d.addons)) if (d.addons[a].group === "addons") $(a).checked = true;     // the add-ons start ticked; diagnostics do not
   refresh();
