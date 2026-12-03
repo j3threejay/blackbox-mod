@@ -57,11 +57,12 @@ const char *const comp_names[2 + MODELS] = {"Off", "Stock", "Glue", "Punch", "Op
 /* General settings of our own machines (C in docs/todo.md), on the Tools pages: ids 0x1a0.. (stock uses up to 0x19b; the table slots go to 0x1f3).
  * Stored in settings.tml with the others (xml names below). Read live with tools_get() by the looper's stages and the clock out. */
 #define T_FIRST 0x1a0
-#define T_COUNT 7
+#define T_COUNT 8
 static const char *const t_ppq[7] = {"Off", "1 PPQ", "2 PPQ", "4 PPQ", "8 PPQ", "12 PPQ", "24 PPQ"};
 static const char *const t_off_on[2] = {"Off", "On"};
 static const char *const t_outs[3] = {"Out 1", "Out 2", "Out 3"};
 static const char *const t_slope[2] = {"12 dB", "24 dB"};
+static const char *const t_padsound[2] = {"Stock", "Mod"};
 static const char *const t_monoout[4] = {"Off", "Out 1", "Out 2", "Out 3"};
 
 /* One of those settings (T_CLKPPQ ..., src/tools.h). Unregistered (an image without the comp patch) reads 0 = the defaults, except the level (0 -> 100 %). */
@@ -84,7 +85,8 @@ void comp_register(void *table, int param, int type, const char *label, int min,
     fw_register_list(table, T_FIRST + 3, "ELIRA-8 Out:", t_outs, 3, "droneout");
     fw_register_list(table, T_FIRST + 4, "SMPLER Out:", t_outs, 3, "samplrout");
     fw_register_list(table, T_FIRST + 5, "Machine Filters:", t_slope, 2, "machfilter");
-    fw_register_list(table, T_FIRST + 6, "Mono Out:", t_monoout, 4, "monoout");                       /* that output: left and right summed (a stereo jack into one mono input) */           /* the looper's and SAMPLR's filters: 12 dB (cheaper) or 24 dB */
+    fw_register_list(table, T_FIRST + 6, "Mono Out:", t_monoout, 4, "monoout");                       /* that output: left and right summed (a stereo jack into one mono input) */
+    fw_register_list(table, T_FIRST + 7, "Pad Sound:", t_padsound, 2, "padsound");                    /* Stock: stock pad filter and overdrive (old projects sound as before); Mod: the new ones */           /* the looper's and SAMPLR's filters: 12 dB (cheaper) or 24 dB */
 }
 
 /* Replaces the "Compressor defaults to 1" entry of the global settings defaults (bl @0x08094886): add ours after it. */
@@ -92,7 +94,7 @@ void comp_defaults(void *store, int param, int value)
 {
     fw_store_add(store, param, value);
     fw_store_add(store, PARAM_THRESH, 0);
-    static const int16_t def[T_COUNT] = {0, 1000, 0, 0, 0, 0, 0};
+    static const int16_t def[T_COUNT] = {0, 1000, 0, 0, 0, 0, 0, 0};
     for (int i = 0; i < T_COUNT; i++)
         fw_store_add(store, T_FIRST + i, def[i]);
 }

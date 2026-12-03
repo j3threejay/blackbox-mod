@@ -18,6 +18,10 @@
  */
 #include <stdint.h>
 
+int pad_sound_mod(void);                   /* filter.c: Tools "Pad Sound" is Mod */
+typedef void (*stock_od_fn)(const uint8_t *obj, float *left, float *right, int n);
+#define fw_stock_od ((stock_od_fn)(0x0807081cu | 1u))
+
 #define RCC_AHB4ENR (*(volatile uint32_t *)0x580244e0u)
 #define BKPRAMEN    (1u << 28)
 #define PWR_CR1     (*(volatile uint32_t *)0x58024800u)
@@ -96,6 +100,10 @@ static inline __attribute__((always_inline)) float clip(float u)
 /* Replaces both calls to the stock overdrive process (sample pads @0x08059ab6, clip / slicer pads @0x08068b12). */
 void od_process(const uint8_t *obj, float *left, float *right, int n)
 {
+    if (!pad_sound_mod()) {                                  /* Pad Sound: Stock: the stock curve, so a project made on stock firmware sounds as it did */
+        fw_stock_od(obj, left, right, n);
+        return;
+    }
     float makeup = *(const float *)(obj + OD_MAKEUP);
     if (!obj[OD_ON]) {                                       /* off: what stock does, make-up gain only */
         if (makeup != 1.0f)

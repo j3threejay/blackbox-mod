@@ -18,6 +18,7 @@
  * Stock firmware treats the new Interp values as HighQ, so presets stay loadable there.
  */
 #include <stdint.h>
+#include "tools.h"
 
 #pragma GCC optimize("O2", "no-tree-loop-distribute-patterns")   /* per-sample loops run for every voice; no libc to call */
 
@@ -389,11 +390,39 @@ static void filter_run(struct fstate *st, float g, float r, float drive, int c, 
 }
 
 /* Replaces the per-voice filter call. pad = the pad object the voice belongs to (thunks in filter_thunk.S). */
+/* Tools "Pad Sound" (T_PADSOUND): Stock = a pad that uses none of this file's Fidelity modes gets the stock filter and the stock overdrive, so a project made
+ * on stock firmware sounds as it did; Mod = the filter below and src/od.c. The answer is kept for the audio block (the setting list is walked on every ask):
+ * backup SRAM 0x38800fd8, the wake-up stamp (cpu.c) in the upper bits, 1 = Mod in bit 0. */
+#define PSMEMO (*(volatile uint32_t *)0x38800fd8u)
+int pad_sound_mod(void)
+{
+    if (!CPU_OK)
+        return tools_get(T_PADSOUND) == 1;
+    uint32_t stamp = WOKE & ~3u, m = PSMEMO;
+    if ((m & ~3u) == stamp)
+        return (int)(m & 1u);
+    int v = tools_get(T_PADSOUND) == 1;
+    PSMEMO = stamp | (uint32_t)v;
+    return v;
+}
+
+typedef void (*stock_filter_fn)(uint8_t *obj, void *buf);
+#define fw_stock_filter ((stock_filter_fn)FN(0x080762d8))
+
 void filter_process(uint8_t *obj, void *buf, const uint8_t *pad)
 {
+    struct fstate *st = (struct fstate *)(obj + 4);
+    if (pad_interp(pad) < STOCK_INTERP && !pad_sound_mod()) {      /* Pad Sound: Stock, and the pad has no Fidelity mode: the stock filter */
+        if (st->magic == MAGIC) {                                  /* (our state sits in the part of the object the stock filter uses: leave it clean) */
+            uint32_t *w = (uint32_t *)st;
+            for (unsigned i = 0; i < sizeof *st / 4; i++)
+                w[i] = 0;
+        }
+        fw_stock_filter(obj, buf);
+        return;
+    }
     if (fw_buf_silent(buf))
         return;
-    struct fstate *st = (struct fstate *)(obj + 4);
     if (st->magic != MAGIC) {
         uint32_t *w = (uint32_t *)st;
         for (unsigned i = 0; i < sizeof *st / 4; i++)
