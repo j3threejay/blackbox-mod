@@ -32,7 +32,7 @@ Order: the table order is the order `patch.py` takes and the web patcher applies
 | `hide_trig` | pages | `looper` | 0 | 0 | Leave out the Trigger2MIDI page |
 | `hide_drone` | pages | `looper` | 0 | 0 | Leave out the ELIRA-8 page |
 | `clkmon` | diag | `looper` | 3 | 12 | MIDI clock monitor (diagnostics) |
-| `lira` | drone | `filter`, `b2` | 18 | 72 | ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn |
+| `lira` | drone | `b2` | 18 | 72 | ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn |
 | `lirarec` | drone | `b2` | 3 | 12 | Record ELIRA-8 / BLOOP 45000 / SMPLER onto a pad (Rec Input) |
 | `lirasave` | save | `b2` | 5 | 20 | Save ELIRA-8 / BLOOP 45000 / SMPLER / Trigger2MIDI settings with the project (bbmod.bin, bbgen.bin) and the SAVE buttons |
 | `crash` | diag | - | 18 | 72 | Restart record (fault vectors, watchdog stamps) |
