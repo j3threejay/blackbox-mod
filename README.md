@@ -28,7 +28,7 @@ sweeps it across; switching a sequence from Keys to Pads and back brings the not
 runs the unit out of memory and restarts it ("Saving: 95%"). The last two are ported from later builds of the mod this one
 was forked from (see `THIRD_PARTY.md`).
 
-**Heads up: the core is always on and changes how some stock presets sound.** The pad filter is a different design (still 12 dB by default, with an optional 24 dB Slope, and it adds drive and growl at high Res) and the pad overdrive curve is softer, so a preset with a high Res or any Overdrive set will sound different. Back up your SD card and keep your stock `BLACKBOX.bin`: installing it brings the stock sound back. Also, unticking a machine only hides its page; its code stays in the file.
+**Heads up:** by default your old projects sound as on stock. Justin Joe's features (the page's one tick box) add a new pad filter and a softer pad overdrive, and you switch them on in Tools with `Pad Sound: Mod`. Back up your SD card and keep your stock `BLACKBOX.bin`: installing it brings the stock sound back. Also, unticking a machine only hides its page; its code stays in the file.
 
 **The 3.1.n features are optional.** On the patcher page they are in the "Core features" box, all off by default. A machine pulls in what it really needs (Mixer Solo, the sequencer-clock and delay hooks, the CPU meter's boot hook, and for ELIRA-8 the Fidelity / filter hooks); those show "needed by your picks".
 
