@@ -1,11 +1,11 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.15",
+ "version": "1.16",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
-   "version": "1.3",
-   "code_hash": "6673c456de206e32"
+   "version": "1.4",
+   "code_hash": "25c8ce1b39d947c1"
   },
   "samplr": {
    "title": "SMPLER",
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-03",
+   "component": "patcher",
+   "version": "1.16",
+   "text": "Machines left out are really left out (no memory taken, no work done); the preset warning says what is true"
+  },
+  {
+   "date": "2026-12-03",
+   "component": "looper",
+   "version": "1.4",
+   "text": "A machine left out on the page takes no memory and does no work: SMPLER's live buffer, Trigger2MIDI's memory and detector, the SMPLER and ELIRA-8 blocks are skipped"
+  },
   {
    "date": "2026-12-03",
    "component": "looper",
@@ -193,5 +205,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "cb81f07de5839073"
+ "code_hash": "6dd54bf9869a83f4"
 }
