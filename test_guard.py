@@ -474,5 +474,26 @@ e.call("looper_guard_force", 1)
 run_at(0.99, 0.99, 400)
 check("forced off (tests): it does nothing", muted() == [0] * 4, muted())
 e.call("looper_guard_force", 0)
+# --- machines left out on the page (bb_hide: BLOOP, SMPLER, Trigger2MIDI, ELIRA-8) take no memory
+from unicorn.arm_const import UC_ARM_REG_R0
+HIDE = e.sym["bb_hide"]
+
+
+def live_ok():
+    e.call("looper_live_ok")
+    return e.uc.reg_read(UC_ARM_REG_R0)
+
+
+t2m_boots = []
+e.stub(e.sym["t2m_boot"], lambda: t2m_boots.append(1))
+boot()
+shown = (live_ok(), len(t2m_boots))
+e.uc.mem_write(HIDE + 1, b"\x01\x01"[:1]); e.uc.mem_write(HIDE + 2, b"\x01")       # SMPLER and Trigger2MIDI left out
+t2m_boots.clear()
+boot()
+hidden = (live_ok(), len(t2m_boots))
+e.uc.mem_write(HIDE + 1, b"\x00\x00")
+check("SMPLER shown: its live buffer is claimed; left out: it is not", shown[0] == 1 and hidden[0] == 0, (shown, hidden))
+check("Trigger2MIDI shown: its memory is taken at boot; left out: it is not", shown[1] == 1 and hidden[1] == 0, (shown, hidden))
 print("\n%d FAIL" % fails)
 sys.exit(1 if fails else 0)

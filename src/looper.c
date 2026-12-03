@@ -301,12 +301,16 @@ static const float opt_defaults[LOOPER_OPTS] = {0.f, 1.f, 0.f, 0.f, 0.f, 0.f, 0.
 
 /* Replaces the sample pool init call (bl @0x0804c20e): once per boot, after the pool has its memory. */
 /* (the core's ITCM code is copied in by cpu_boot, the machines' own by the first b2_gate() that finds bank 2 good: src/b2.c) */
+/* Which machines the image shows (src/b2.c bb_hide: 1 = left out on the page): a machine that is left out takes no memory and does no work. [0] BLOOP 45000, [1] SMPLER, [2] Trigger2MIDI, [3] ELIRA-8. */
+extern const volatile uint8_t bb_hide[4];
+
 void looper_boot(void *engine)
 {
     fw_pool_init(engine);
     bkp_enable();
     crash_boot();                                 /* why the last run ended (src/crash.c), before anything else of ours runs */
-    t2m_boot();                                   /* Trigger2MIDI (src/t2m_bb.c): its memory, while nothing else allocates */
+    if (!bb_hide[2])
+        t2m_boot();                               /* Trigger2MIDI (src/t2m_bb.c): its memory, while nothing else allocates */
     S->magic = 0;
     S->engine = (uint8_t *)engine;
     S->ok = 0;
@@ -371,7 +375,7 @@ void looper_boot(void *engine)
                 clear_block(a, k);
         for (int i = 0; i < 12; i++)
             zero_words((uint32_t *)fxbuf(i), 8192);
-        for (int k = 1; k <= 2; k++) {                            /* SAMPLR's tracks 2..5: whatever of the two entries below is free (a project that fills the pool leaves fewer tracks) */
+        for (int k = 1; k <= 2 && !bb_hide[1]; k++) {             /* SAMPLR's tracks 2..5: whatever of the two entries below is free (a project that fills the pool leaves fewer tracks) */
             uint8_t *e = entry(FIRST_ENTRY - k);
             if (e[ENTRY_STATE] != 0 || !*(void **)(e + ENTRY_LEFT) || !*(void **)(e + ENTRY_RIGHT))
                 break;
@@ -381,7 +385,7 @@ void looper_boot(void *engine)
             zero_words((uint32_t *)xbuf(2 * k - 2), 8192);
             zero_words((uint32_t *)xbuf(2 * k - 1), 8192);
         }
-        int lf = 1;                                               /* SAMPLR's live buffer: 36 more entries below, if they are all free (no other claim was made before: the pool is empty at boot) */
+        int lf = !bb_hide[1];                                     /* SMPLER's live buffer: 36 more entries below, if they are all free (no other claim was made before: the pool is empty at boot) */
         for (int k = 0; k < LIVE_ENTRIES && lf; k++) {
             uint8_t *e = entry(LIVE_FIRST - k);
             if (e[ENTRY_STATE] != 0 || !*(void **)(e + ENTRY_LEFT) || !*(void **)(e + ENTRY_RIGHT))
@@ -812,7 +816,7 @@ void looper_in(void *obj, float **bufs, int frames)
         if (S->ticks % 10 == 0)
             looper_ui_poke();                     /* about 19 redraws a second while the page shows */
     }
-    if (frames > 0)
+    if (frames > 0 && !bb_hide[2])
         t2m_audio(bufs[0], bufs[1], frames);      /* Trigger2MIDI on both inputs (src/t2m_bb.c) */
     crash_bc(BC_AUDIO, 0);
     fw_in_tail(obj, bufs, frames);
@@ -2360,7 +2364,7 @@ static int run(float *bl, float *br, int n)
     crash_bc(BC_AUDIO, BCA_SAMPLR);
     float *tl = d->sm_l ? d->sm_l : bl, *tr = d->sm_l ? d->sm_r : br;
     lira_rec_begin(tl, tr, n);
-    int sends = samplr_run(tl, tr, n, snd);
+    int sends = bb_hide[1] ? 0 : samplr_run(tl, tr, n, snd);       /* (left out: no SMPLER block) */
     lira_rec_end(2, tl, tr, n);                      /* SAMPLR alone, for the pad recorder's SAMPLR input */
     crash_bc(BC_AUDIO, BCA_TRACKS);          /* SAMPLR first: SOURCE MIX records it, and its sends join the looper's delay and reverb */
     guard_decide(d);                                 /* the player's unmutes, the fades */
@@ -2563,7 +2567,8 @@ void looper_stage(uint8_t *obj, void *bufs)
         out_bus(bufs, opt_i(LOOPER_O_ROUTE), n, l, r, &dd->lo_l, &dd->lo_r);
         if (dd->lo_l == l)
             dd->lo_l = dd->lo_r = 0;
-        lira_page_run(dl, dr, n);                  /* the LIRA page's voices, before the looper so SOURCE MIX records them (on Out 1) */
+        if (!bb_hide[3])
+            lira_page_run(dl, dr, n);              /* the LIRA page's voices, before the looper so SOURCE MIX records them (on Out 1) */
         if (mcl_player_active()) {                 /* MCL's SAMPLE button: the file into the Machinedrum's input, on Out 3 only (src/cpu.c) */
             float *pl, *pr;
             out_bus(bufs, 2, n, l, r, &pl, &pr);
@@ -2582,7 +2587,8 @@ void looper_stage(uint8_t *obj, void *bufs)
             crash_bc(BC_AUDIO, BCA_SAMPLR);
             float *tl = DSP()->sm_l ? DSP()->sm_l : l, *tr = DSP()->sm_l ? DSP()->sm_r : r;
             lira_rec_begin(tl, tr, n);
-            samplr_run(tl, tr, n, 0);
+            if (!bb_hide[1])
+                samplr_run(tl, tr, n, 0);
             lira_rec_end(2, tl, tr, n);            /* SAMPLR alone, for the pad recorder's SAMPLR input (the looper's tracks are silent here) */
             lira_rec_put(1, 0, 0, n);
         }
