@@ -15,6 +15,7 @@ from unicorn.arm_const import UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R6, UC_AR
 from emu import STACK, Emu
 
 e = Emu("out/solo+slice+duck+chord+cond+filter+cpu+od+comp+seqfix+fx2+munchi+cave/BLACKBOX.bin", "out/cave.elf")
+e.stub(e.sym["pad_sound_mod"], value=1)        # Tools Pad Sound: Mod (the new filter); the Stock case is tested at the end
 
 OBJ, PARAMS, PAD, BUF, LBUF, RBUF = 0x24060000, 0x24061000, 0x24062000, 0x24063000, 0x24064000, 0x24066000
 N = 64
@@ -535,5 +536,26 @@ for name, seq, res in (("off -> low-pass", [0, 0, -0.5, -0.5], 0.0), ("low-pass 
                        ("low-pass -> off", [-0.5, -0.5, 0, 0], 0.0), ("off -> high-pass", [0, 0, 0.5, 0.5], 0.0), ("low-pass -> high-pass, driven", [-0.5, -0.5, 0.5, 0.5], 0.9)):
     w = worst_switch_step(seq, res)
     check(f"no pop: {name} (worst step {w:.1f}x the sine's own; it was 25 to 250x)", w < 2.0, w)
+# --- Pad Sound: Stock (the setting's default): a pad with no Fidelity mode runs the stock filter, one with a Fidelity mode keeps ours
+cur = [0]
+e.stub(0x08093E9C, lambda: e.uc.reg_write(UC_ARM_REG_R0, cur[0] if e.arg(1) == 0xF1 else 0))     # (the setting lookup: the pad's Interp is what the case says)
+stock_calls = []
+e.stub(0x080762D8, lambda: stock_calls.append((e.arg(0), e.arg(1))))
+e.stub(e.sym["pad_sound_mod"], value=0)
+
+
+def stock_ran(interp):
+    cur[0] = interp
+    n0 = len(stock_calls)
+    setup(0.3, interp=interp)
+    run([0.1] * 8, [0.1] * 8)
+    return len(stock_calls) > n0
+
+
+check("Pad Sound Stock: a pad with Fidelity Normal runs the stock filter", stock_ran(0) and stock_calls[-1] == (OBJ, BUF), stock_calls)
+check("... HighQ too", stock_ran(1))
+check("... but a pad with a Fidelity mode (machine or crunch) keeps the mod's own filter", not stock_ran(2) and not stock_ran(4) and not stock_ran(9))
+e.stub(e.sym["pad_sound_mod"], value=1)
+check("Pad Sound Mod: the stock filter does not run, whatever the Fidelity", not stock_ran(0) and not stock_ran(1))
 print(f"{fails} failure(s)")
 sys.exit(1 if fails else 0)

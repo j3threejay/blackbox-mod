@@ -13,6 +13,7 @@ from unicorn.arm_const import UC_ARM_REG_S0
 from emu import Emu
 
 e = Emu("out/solo+slice+duck+chord+cond+filter+cpu+od+comp+seqfix+fx2+munchi+cave/BLACKBOX.bin", "out/cave.elf")
+e.stub(e.sym["pad_sound_mod"], value=1)        # Tools Pad Sound: Mod (the new curve); the Stock case is tested at the end
 e.uc.mem_map(0x38800000, 0x1000)               # backup SRAM
 e.uc.mem_map(0x58024000, 0x1000)               # RCC + PWR
 OBJ, L, R = 0x24060000, 0x24061000, 0x24063000
@@ -182,5 +183,15 @@ check("machine mode: the warm saturation stands aside (make-up gain only, like O
 fidelity(0)
 y = run_a(x)
 check("Normal: the saturation runs as before", max(abs(a * 0.9 - b) for a, b in zip(x, y)) > 0.01)
+# --- Pad Sound: Stock (the setting's default): the stock overdrive runs, with the same arguments
+od_calls = []
+e.stub(0x0807081C, lambda: od_calls.append((e.arg(0), e.arg(1), e.arg(2), e.arg(3))))
+e.stub(e.sym["pad_sound_mod"], value=0)
+setup(0.5)
+run(sine(440, 16), sine(440, 16))
+check("Pad Sound Stock: the stock overdrive runs (same object, buffers and length), the new curve does not", od_calls == [(OBJ, L, R, 16)], od_calls)
+e.stub(e.sym["pad_sound_mod"], value=1)
+run(sine(440, 16), sine(440, 16))
+check("Pad Sound Mod: the stock overdrive does not run", len(od_calls) == 1, od_calls)
 print(f"\n{fails} failure(s)")
 sys.exit(1 if fails else 0)
