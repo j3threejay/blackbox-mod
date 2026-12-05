@@ -121,5 +121,8 @@ e = emu_with(blank)
 e.stub(0x080518F0, value=0x5A5A)
 e.call("looper_in", 0, 0, 0)
 check("unpaired: looper_in (the input stage's replaced tail call) runs stock's", e.uc.reg_read(UC_ARM_REG_R0) == 0x5A5A)
+sys.path.insert(0, "tools")
+import combo as C
+check("ELIRA-8 pulls in the filter set (only its Fidelity hook calls lira_register: without it ELIRA-8's buttons are dead, reported 5 Dec)", "filter" in C.resolve(["lira"]) and "filter" in C.from_parts(["drone"], [], []))
 print(f"{fails} failure(s)")
 sys.exit(1 if fails else 0)

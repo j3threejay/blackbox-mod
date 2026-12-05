@@ -32,7 +32,7 @@ Order: the table order is the order `patch.py` takes and the web patcher applies
 | `hide_trig` | pages | `looper` | 0 | 0 | Leave out the Trigger2MIDI page |
 | `hide_drone` | pages | `looper` | 0 | 0 | Leave out the ELIRA-8 page |
 | `clkmon` | diag | `looper` | 3 | 12 | MIDI clock monitor (diagnostics) |
-| `lira` | drone | `b2` | 18 | 72 | ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn |
+| `lira` | drone | `filter`, `b2` | 18 | 72 | ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn |
 | `lirarec` | drone | `b2` | 3 | 12 | Record ELIRA-8 / BLOOP 45000 / SMPLER onto a pad (Rec Input) |
 | `lirasave` | save | `b2` | 5 | 20 | Save ELIRA-8 / BLOOP 45000 / SMPLER / Trigger2MIDI settings with the project (bbmod.bin, bbgen.bin) and the SAVE buttons |
 | `crash` | diag | - | 18 | 72 | Restart record (fault vectors, watchdog stamps) |
@@ -46,7 +46,7 @@ Notes:
 - `b2`: Needs `cpu`: its boot hook forgets last boot's pairing verdict (b2_boot) and copies the core's ITCM code. On some units the stock installer writes flash bank 1 only, so the machines are a second file the unit programs into bank 2 itself (src/b2.h). Hooks the disk task's file loop.
 - `looper`: Needs `seqfix` (its hooks hand the sequencer's clock to BLOOP 45000, SMPLER and Trigger2MIDI: looper_clock, t2m_seq) and `munchi` (its delay hook joins the BLOOP 45000 delay send into the delay: looper_fx_inject). The SONG button cycles BLOOP 45000 -> SMPLER -> TRIG -> ELIRA-8 -> (MCL) -> stock song screen (solo.c solo_song_pressed). All those pages are tabs of BLOOP 45000 page (looper_page.c), so SMPLER, Trigger2MIDI and the ELIRA-8 page cannot be left out while `looper` is in, nor offered without it.
 - `hide_drone`: Without `hide_drone` the ELIRA-8 page is in the round, and it needs the engine: `lira` (see PAGE_NEEDS).
-- `lira`: The ELIRA-8 page itself is part of `looper`; without `looper` the engine is only the pad mode.
+- `lira`: Needs `filter`: ELIRA-8's controls and memory are registered by lira_register, which only the filter set's Fidelity hook (filter.c interp_register) calls; without it every ELIRA-8 button is dead (reported 5 Dec; the emulator tests call the functions directly and do not run that boot call). With Pad Sound on Stock (the default) the filter set does not change the sound. The ELIRA-8 page itself is part of `looper`; without `looper` the engine is only the pad mode.
 - `lirarec`: Does not need `lira`: test_lira_rec passes on an image without it (checked). The list only offers the machines whose page is in the image.
 - `lirasave`: Comes with every part (tools/combo.py from_parts). Does not need `lira`: the state is allocated by a `filter` hook, and test_lira_save / test_lira_roundtrip pass on an image with `lirasave` and no `lira` (checked). Shares two hook points in the card task (0x080743E8, 0x0807443E) with `mclsd`: with both in the image the cave's hook runs first and calls MCL's.
 - `mclblob`: Needs `looper` (the MCL page is a tab of it) and `cpu` (cpu_boot starts the blob). Must be applied after `cave`.

@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.16",
+ "version": "1.17",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -14,7 +14,7 @@
   },
   "drone": {
    "title": "ELIRA-8",
-   "version": "1.2",
+   "version": "1.3",
    "code_hash": "8dddb046abe4a8b9"
   },
   "trig": {
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-05",
+   "component": "drone",
+   "version": "1.3",
+   "text": "Needs the filter hooks again (they register its controls)"
+  },
+  {
+   "date": "2026-12-05",
+   "component": "patcher",
+   "version": "1.17",
+   "text": "Fix: ELIRA-8's buttons were dead when the Justin Joe box was unticked (ELIRA-8 needs the filter hooks to register itself again; the sound stays stock)"
+  },
   {
    "date": "2026-12-03",
    "component": "patcher",
@@ -205,5 +217,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "6dd54bf9869a83f4"
+ "code_hash": "792aa19de25490b5"
 }
