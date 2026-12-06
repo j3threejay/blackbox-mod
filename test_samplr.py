@@ -1285,7 +1285,7 @@ e.uc.mem_write(SHED, b"\x00")
 # used when SAMPLR starts (the wake-up count) and the whole task's load averaged over ~0.5 s (wema).
 def dsp_off(field):
     src = '#include "src/looper.c"\nchar o_x[__builtin_offsetof(struct dsp, %s)];\n' % field
-    out = subprocess.run(["arm-none-eabi-gcc", "-I.", "-Isrc", "-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-d16", "-ffreestanding", "-S", "-x", "c", "-", "-o", "-"],
+    out = subprocess.run(["arm-none-eabi-gcc", "-I.", "-Isrc", "-Iout", "-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-d16", "-ffreestanding", "-S", "-x", "c", "-", "-o", "-"],
                          input=src, capture_output=True, text=True, check=True).stdout.splitlines()
     return int([l.split()[1] for l in out if l.strip().startswith(".space")][0])
 FXB = e.r32(ENGINE + 0x1C * (FIRST + 5 * PER) + 4) & 0xFFFFFFFF

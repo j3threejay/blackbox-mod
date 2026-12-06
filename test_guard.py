@@ -224,7 +224,7 @@ P_FILT, P_RES, P_CRUNCH, P_DRIVE, P_SD, P_SR, P_STAB, P_RPT, P_SPEED, P_DROP, P_
 import subprocess
 def dsp_off(field):
     src = '#include "src/looper.c"\nchar o_x[__builtin_offsetof(struct dsp, %s)];\n' % field
-    out = subprocess.run(["arm-none-eabi-gcc", "-I.", "-Isrc", "-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-d16", "-ffreestanding", "-S", "-x", "c", "-", "-o", "-"],
+    out = subprocess.run(["arm-none-eabi-gcc", "-I.", "-Isrc", "-Iout", "-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-d16", "-ffreestanding", "-S", "-x", "c", "-", "-o", "-"],
                          input=src, capture_output=True, text=True, check=True).stdout.splitlines()
     return int([l.split()[1] for l in out if "o_x" in l and ".comm" in l or l.strip().startswith(".space")][-1].split(",")[1 if ".comm" in l else 0]) if False else \
         int([l.split()[1] for l in out if l.strip().startswith(".space")][0])
@@ -278,7 +278,7 @@ def rms(o):
 
 def dsp_off_page(field):
     src = '#include "src/looper_page.c"\nchar o_x[__builtin_offsetof(struct page, %s)];\n' % field
-    out = subprocess.run(["arm-none-eabi-gcc", "-I.", "-Isrc", "-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-d16", "-ffreestanding", "-S", "-x", "c", "-", "-o", "-"],
+    out = subprocess.run(["arm-none-eabi-gcc", "-I.", "-Isrc", "-Iout", "-mcpu=cortex-m7", "-mthumb", "-mfloat-abi=hard", "-mfpu=fpv5-d16", "-ffreestanding", "-S", "-x", "c", "-", "-o", "-"],
                          input=src, capture_output=True, text=True, check=True).stdout.splitlines()
     i = [k for k, l in enumerate(out) if l.strip() == "o_x:"][0]
     return int(next(l.split()[1] for l in out[i:] if l.strip().startswith(".space")))

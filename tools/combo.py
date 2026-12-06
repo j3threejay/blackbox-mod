@@ -251,7 +251,7 @@ def make_sandbox(cid, image, sets, test):
     for e in os.listdir(ROOT):
         if e not in ("out", ".git"):
             os.symlink(os.path.join(ROOT, e), os.path.join(sb, e))
-    for f in ("cave.bin", "cave.elf", "b2code.bin", "itcm2.bin", "munchi.o"):
+    for f in ("cave.bin", "cave.elf", "b2code.bin", "itcm2.bin", "munchi.o", "versions.h"):
         if os.path.exists(os.path.join(OUT, f)):
             shutil.copy2(os.path.join(OUT, f), os.path.join(sb, "out", f))
     if needs_mcl(sets):
