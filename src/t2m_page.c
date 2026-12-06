@@ -21,6 +21,7 @@
 #include <stdint.h>
 
 #include "t2m_bb.h"
+#include "versions.h"                                  /* VER_TRIG (build.sh: docs/versions.json) */
 
 void lp_box(int x, int d, int w, int h, int color);
 void lp_frame(int x, int d, int w, int h, int color, int th);
@@ -426,7 +427,7 @@ void t2m_page_draw(int w, int foot)
     char b[48], *p;
 
     /* top bar: both inputs at a glance */
-    lp_text(6, 3, "TRIG", m->eng ? C_CYAN : C_RED, 1);
+    lp_text(6, 3, "TRIG v" VER_TRIG, m->eng ? C_CYAN : C_RED, 1);
     for (int i = 0; i < T2M_INPUTS; i++) {
         p = b;
         *p++ = i ? 'R' : 'L';
@@ -439,7 +440,7 @@ void t2m_page_draw(int w, int foot)
             p = put_s(p, "off");
         }
         *p = 0;
-        lp_text(48 + i * 120, 3, b, m->on[i] ? C_LIGHT : C_GREY, 1);
+        lp_text(84 + i * 120, 3, b, m->on[i] ? C_LIGHT : C_GREY, 1);
     }
 
     /* switch row (every sheet) */

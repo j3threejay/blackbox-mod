@@ -42,6 +42,7 @@
 #include <stdint.h>
 
 #include "looper.h"
+#include "versions.h"                                  /* VER_DRONE: the machine versions of docs/versions.json (build.sh) */
 #include "samplr.h"
 #include "t2m_bb.h"
 #include "lira_ui.h"

@@ -6,7 +6,13 @@ cd "$(dirname "$0")"
 mkdir -p out out/obj
 # The machines: everything the SONG round's pages, the Looper / SAMPLR / Trigger2MIDI engines, the DRONE-8 engine and the clock monitor are made of. All else is the core.
 MACH="looper looper_page samplr t2m t2m_bb t2m_page clkmon lira lira_chord lira_pad looper_thunk lira_thunk"
-CF="-mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-d16"
+CF="-mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-d16 -Iout"
+# the machines' versions (docs/versions.json) go on their screens' top-left names (out/versions.h: VER_DRONE, VER_TRIG ...)
+python3 - <<'PY'
+import json
+v = json.load(open("docs/versions.json"))["machines"]
+open("out/versions.h", "w").write("".join('#define VER_%s "%s"\n' % (k.upper(), v[k]["version"]) for k in ("looper", "samplr", "trig", "drone")))
+PY
 arm-none-eabi-g++ $CF -O2 -ffreestanding -nostdlib -fno-exceptions \
   -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fno-math-errno -std=gnu++17 -Wall -Werror -Wno-unused-function \
   -Wno-class-memaccess -Wno-unused-but-set-variable -Wno-unused-variable -Wno-unused-parameter -ffunction-sections -isystem src/munchi/sys -c -o out/munchi.o src/munchi.cpp

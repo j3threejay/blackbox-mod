@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.17",
+ "version": "1.18",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -14,16 +14,34 @@
   },
   "drone": {
    "title": "ELIRA-8",
-   "version": "1.3",
-   "code_hash": "8dddb046abe4a8b9"
+   "version": "1.4",
+   "code_hash": "5eea59a4e8a1452a"
   },
   "trig": {
    "title": "Trigger2MIDI",
-   "version": "1.0",
-   "code_hash": "48ac819222dd3acc"
+   "version": "1.1",
+   "code_hash": "2e9b0946eadd23cf"
   }
  },
  "changes": [
+  {
+   "date": "2026-12-06",
+   "component": "patcher",
+   "version": "1.18",
+   "text": "Machine versions on the Blackbox screens: ELIRA-8 and TRIG show theirs in the top-left name"
+  },
+  {
+   "date": "2026-12-06",
+   "component": "trig",
+   "version": "1.1",
+   "text": "The page's top-left name shows the version (TRIG v1.1)"
+  },
+  {
+   "date": "2026-12-06",
+   "component": "drone",
+   "version": "1.4",
+   "text": "The page's top-left name shows the version (ELIRA-8 v1.4)"
+  },
   {
    "date": "2026-12-05",
    "component": "drone",
@@ -217,5 +235,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "792aa19de25490b5"
+ "code_hash": "ff2e0cb8be0a5cb9"
 }
