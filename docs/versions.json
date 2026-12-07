@@ -1,15 +1,15 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.18",
+ "version": "1.19",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
-   "version": "1.4",
+   "version": "1.5",
    "code_hash": "25c8ce1b39d947c1"
   },
   "samplr": {
    "title": "SMPLER",
-   "version": "1.3",
+   "version": "1.4",
    "code_hash": "88e37c6c63a3790c"
   },
   "drone": {
@@ -24,6 +24,24 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-07",
+   "component": "patcher",
+   "version": "1.19",
+   "text": "BLOOP 45000 and SMPLER show their version on their screens"
+  },
+  {
+   "date": "2026-12-07",
+   "component": "samplr",
+   "version": "1.4",
+   "text": "Top bar shows SMPLER and its version"
+  },
+  {
+   "date": "2026-12-07",
+   "component": "looper",
+   "version": "1.5",
+   "text": "Footer shows BLOOP 45000 and its version"
+  },
   {
    "date": "2026-12-06",
    "component": "patcher",
@@ -235,5 +253,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "ff2e0cb8be0a5cb9"
+ "code_hash": "18978c84b65be02d"
 }

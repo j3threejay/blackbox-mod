@@ -1283,6 +1283,8 @@ static void draw_footer(const struct lay *L)
     if (P->mode < M_SMPLR) {
         frame(P->w - 58, L->foot_y + 2, 54, FOOT - 3, C_RAIL, 1);
         text_c(P->w - 58, L->foot_y + 4, 54, "STOCK FX", C_LIGHT, 1);
+        static const char bloop_name[] = "BLOOP 45000 v" VER_LOOPER;      /* the machine and its version (docs/versions.json), left of STOCK FX */
+        text(P->w - 58 - 8 - 6 * (int)(sizeof bloop_name - 1), L->foot_y + 4, bloop_name, C_GREY, 1);
     }
     if (looper_paused() && P->mode < M_SMPLR)             /* (the Looper's own state: not carried onto the other pages) */
         text(x0, L->foot_y + 4, "PAUSE", C_RED, 1);
@@ -1363,6 +1365,7 @@ static void draw_sm_top(struct sm *s, const char *info)
             n++;
         text(P->w - 16 - 6 * n, 4, st, col, 1);
     }
+    text(P->w / 2 + 20, 4, "SMPLER v" VER_SAMPLR, C_GREY, 1);        /* the machine and its version (docs/versions.json) */
     draw_load(P->w - 10);
 }
 
