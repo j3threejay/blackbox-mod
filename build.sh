@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p out out/obj
 # The machines: everything the SONG round's pages, the Looper / SAMPLR / Trigger2MIDI engines, the DRONE-8 engine and the clock monitor are made of. All else is the core.
-MACH="looper looper_page samplr t2m t2m_bb t2m_page clkmon lira lira_chord lira_pad looper_thunk lira_thunk"
+MACH="screenrec looper looper_page samplr t2m t2m_bb t2m_page clkmon lira lira_chord lira_pad looper_thunk lira_thunk"
 CF="-mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-d16 -Iout"
 # the machines' versions (docs/versions.json) go on their screens' top-left names (out/versions.h: VER_DRONE, VER_TRIG ...)
 python3 - <<'PY'
@@ -17,7 +17,7 @@ arm-none-eabi-g++ $CF -O2 -ffreestanding -nostdlib -fno-exceptions \
   -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fno-math-errno -std=gnu++17 -Wall -Werror -Wno-unused-function \
   -Wno-class-memaccess -Wno-unused-but-set-variable -Wno-unused-variable -Wno-unused-parameter -ffunction-sections -isystem src/munchi/sys -c -o out/munchi.o src/munchi.cpp
 OBJS="out/munchi.o"
-for f in solo slice duck chord cond filter cpu od comp seqfix seqmode savexml fx2 looper looper_page samplr t2m t2m_bb t2m_page clkmon lira lira_chord lira_pad crash b2 b2load; do
+for f in solo slice duck chord cond filter cpu od comp seqfix seqmode savexml fx2 looper looper_page samplr t2m t2m_bb t2m_page clkmon lira lira_chord lira_pad screenrec crash b2 b2load; do
   arm-none-eabi-gcc $CF -Os -ffunction-sections -ffreestanding -nostdlib -fno-builtin -Wall -Wextra -Werror -c -o out/obj/$f.o src/$f.c
   OBJS="$OBJS out/obj/$f.o"
 done

@@ -15,7 +15,7 @@ An unofficial feature mod for the **original 1010music Blackbox** (not the Black
 - **Trigger2MIDI**: drum triggers from the audio input to MIDI.
 - **ELIRA-8**: an eight-voice drone synth (after the LIRA-8).
 - **MCL** (experimental): MegaCommand on the Blackbox, a sequencer and controller for the Elektron Machinedrum over the MIDI jack.
-- Add-ons: extra Tools settings, recording the machines onto a pad, a MIDI clock monitor, a restart record.
+- Add-ons: extra Tools settings, recording the machines onto a pad, a MIDI clock monitor, a restart record, a screen recorder (Tools > Clock > Screen Rec writes what the screen shows to `SCRNnnnn.BBS` on the card; play it back on `docs/screenrec.html`).
 - Settings of the machines are saved with the project (`bbmod.bin`, `bbgen.bin` on the card).
 
 **Always included** (the 3.1.n features): Solo in the mixer, slicer knobs, a pad-1 ducker, chords on the Keys screen,

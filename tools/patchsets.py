@@ -16,7 +16,7 @@ Fields:
 # The order patch.py was always given (and the order the web patcher applies). Measured: the order of the non-MCL sets does not change a byte of the
 # image (tools/combo.py verify-order: 20 sets, 7 permutations, identical SHA-256). Only `cave` -> `mclblob` -> `mclsd` is a hard order: mclblob overwrites
 # bytes the cave set writes (the 0xFF fill, `mcl_entry`), mclsd's pointers are cave variables.
-CANON = ("solo slice duck chord cond filter cpu od comp tools seqfix savexml fx2 munchi b2 looper hide_looper hide_samplr hide_trig hide_drone clkmon lira lirarec lirasave crash cave "
+CANON = ("solo slice duck chord cond filter cpu od comp tools seqfix savexml fx2 munchi b2 looper hide_looper hide_samplr hide_trig hide_drone clkmon screenrec lira lirarec lirasave crash cave "
          "mclblob mclsd").split()
 
 SETS = {
@@ -51,6 +51,8 @@ SETS = {
     "hide_trig":   dict(feature="pages", title="Leave out the Trigger2MIDI page", requires=["looper"], evidence="code"),
     "hide_drone":  dict(feature="pages", title="Leave out the ELIRA-8 page", requires=["looper"], evidence="code",
                         note="Without `hide_drone` the ELIRA-8 page is in the round, and it needs the engine: `lira` (see PAGE_NEEDS)."),
+    "screenrec": dict(feature="diag", title="Screen recorder (Tools: Screen Rec) -> SCRNnnnn.BBS on the card", requires=["tools", "looper"], evidence="test",
+                      note="The setting is registered by comp; this shows it on the Clock page. The code lives with the machines (bank 2)."),
     "clkmon":   dict(feature="diag", title="MIDI clock monitor (diagnostics)", requires=["looper"], evidence="doc"),
     "lira":     dict(feature="drone", title="ELIRA-8 engine: Fidelity LIRA on Sample pads, MIDI learn", requires=["filter", "b2"], evidence="code",
                      note="Needs `filter`: ELIRA-8's controls and memory are registered by lira_register, which only the filter set's Fidelity hook (filter.c interp_register) calls; without it every ELIRA-8 button is dead (reported 5 Dec; the emulator tests call the functions directly and do not run that boot call). With Pad Sound on Stock (the default) the filter set does not change the sound. The ELIRA-8 page itself is part of `looper`; without `looper` the engine is only the pad mode."),
@@ -122,6 +124,7 @@ ADDONS = {
     "tools": dict(title="Tools settings", sets=["tools"]),
     "rec":   dict(title="Record ELIRA-8 / BLOOP 45000 / SMPLER onto a pad", sets=["lirarec"]),
     "clkmon": dict(title="MIDI clock monitor", sets=["looper", "clkmon"], group="diagnostics"),
+    "screenrec": dict(title="Screen recorder", sets=["tools", "looper", "screenrec"], group="diagnostics"),
     "crash": dict(title="Restart record", sets=["crash"], group="diagnostics"),
 }
 

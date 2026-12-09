@@ -20,7 +20,7 @@ for r in range(len(parts_all) + 1):
     for parts in itertools.combinations(parts_all, r):
         for k in range(len(addons_all) + 1):
             for addons in itertools.combinations(addons_all, k):
-                if "clkmon" in addons and not parts:
+                if ("clkmon" in addons or "screenrec" in addons) and not parts:
                     continue                                   # (the page disables it: the monitor needs a machine)
                 for core in ([], list(PS.CORE_FEATURES), ["filter", "od"], ["solo", "cpu", "comp"]):      # none, all, and two mixed picks
                     cases.append((list(parts), list(addons), core))

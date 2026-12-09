@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackbox screen player</title>
+<style>
+  :root { --bg: #14161a; --panel: #1b1e24; --line: #343840; --text: #e8e6e1; --dim: #9a9ea8; --acc: #e2b043; --ok: #7fd18b; --err: #ef7b6f; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ef; --panel: #fff; --line: #d6d2c8; --text: #1d1f23; --dim: #5d616b; --acc: #8a5a00; --ok: #1f7a33; --err: #b3261e; }
+  }
+  body { font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px 16px; }
+  main { max-width: 720px; margin: 0 auto; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin: 16px 0; background: var(--panel); }
+  .dim { color: var(--dim); font-size: .9rem; } .err { color: var(--err); }
+  canvas { width: 100%; image-rendering: pixelated; background: #000; border-radius: 4px; display: block; }
+  button { padding: 8px 14px; margin: 8px 8px 0 0; border: 0; border-radius: 6px; background: var(--acc); color: var(--bg); font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=range] { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+<h1>Blackbox screen player</h1>
+<p>Plays back a screen recording from the card: turn <b>Screen Rec</b> On in the Blackbox's Tools menu (Clock tab), use the unit, turn it Off. The files
+<code>SCRN0001.BBS</code>, <code>SCRN0002.BBS</code> ... are on the card's root; each is about 30 seconds. Nothing is uploaded.</p>
+<div class="box">
+  <input type="file" id="f" accept=".bbs" multiple>
+  <p class="dim">Choose one or more files (they play in file-name order).</p>
+  <p id="msg" class="dim"></p>
+  <canvas id="c" width="320" height="240"></canvas>
+  <input type="range" id="seek" min="0" max="0" value="0" disabled>
+  <div>
+    <button id="play" disabled>Play</button>
+    <button id="png" disabled>Save picture</button>
+    <button id="webm" disabled>Save video (WebM)</button>
+  </div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id), cv = $("c"), ctx = cv.getContext("2d");
+let segs = [], frames = [], cur = 0, timer = null;    // frames: {seg, off, t (ms), n}
+const px = {   // bytes -> [r, g, b]
+  0: (d, i) => [d[i + 2], d[i + 1], d[i]], 1: (d, i) => [d[i + 2], d[i + 1], d[i]],
+  2: (d, i) => { const v = d[i] | d[i + 1] << 8; return [(v >> 11) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31]; },
+  3: (d, i) => { const v = d[i] | d[i + 1] << 8; return [(v >> 10 & 31) * 255 / 31, (v >> 5 & 31) * 255 / 31, (v & 31) * 255 / 31]; },
+  4: (d, i) => { const v = d[i] | d[i + 1] << 8; return [(v >> 8 & 15) * 17, (v >> 4 & 15) * 17, (v & 15) * 17]; },
+};
+function parse(buf, name) {
+  const d = new Uint8Array(buf), dv = new DataView(buf);
+  if (String.fromCharCode(...d.slice(0, 4)) !== "BBSC") throw new Error(name + ": not a screen recording");
+  const s = { name, d, bpp: d[5], fmt: d[6], tile: d[7], w: dv.getUint16(8, true), h: dv.getUint16(10, true), tps: dv.getUint16(12, true) / 16, frames: [] };
+  if (!px[s.fmt]) throw new Error(name + ": pixel format " + s.fmt + " is not supported yet");
+  let p = 14;
+  while (p + 7 <= d.length && d[p] === 0xF0) {
+    const t = dv.getUint32(p + 1, true), n = dv.getUint16(p + 5, true), start = p; p += 7;
+    for (let k = 0; k < n; k++) { const idx = dv.getUint16(p, true); p += 2; const x0 = idx % Math.ceil(s.w / s.tile) * s.tile, y0 = Math.floor(idx / Math.ceil(s.w / s.tile)) * s.tile; p += Math.min(s.tile, s.w - x0) * Math.min(s.tile, s.h - y0) * s.bpp; }
+    if (p > d.length) break;                       // a file cut short: the last frame is dropped
+    s.frames.push({ off: start, t: t });
+  }
+  return s;
+}
+function draw(s, off) {     // paints one frame's tiles on the canvas
+  const d = s.d, dv = new DataView(d.buffer), n = dv.getUint16(off + 5, true), tw = Math.ceil(s.w / s.tile); let p = off + 7;
+  for (let k = 0; k < n; k++) {
+    const idx = dv.getUint16(p, true); p += 2;
+    const x0 = idx % tw * s.tile, y0 = Math.floor(idx / tw) * s.tile, w = Math.min(s.tile, s.w - x0), h = Math.min(s.tile, s.h - y0);
+    const im = ctx.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) { const c = px[s.fmt](d, p + i * s.bpp); im.data.set([c[0], c[1], c[2], 255], i * 4); }
+    ctx.putImageData(im, x0, y0); p += w * h * s.bpp;
+  }
+}
+let curSeg = -1;
+function show(i) {          // the picture at frame i: replay the segment from its start (every segment starts with a full frame)
+  const f = frames[i], s = segs[f.seg];
+  if (f.seg !== curSeg || i < cur) { if (f.seg !== curSeg) { cv.width = s.w; cv.height = s.h; } curSeg = f.seg; cur = frames.findIndex(x => x.seg === f.seg) - 1; }
+  while (cur < i) { cur++; draw(segs[frames[cur].seg], frames[cur].off); }
+  $("seek").value = i;
+}
+function play() {
+  if (timer) { clearTimeout(timer); timer = null; $("play").textContent = "Play"; return; }
+  $("play").textContent = "Pause";
+  const step = () => {
+    let i = +$("seek").value; if (i >= frames.length - 1) i = -1;
+    show(i + 1);
+    if (i + 1 >= frames.length - 1) { timer = null; $("play").textContent = "Play"; return; }
+    timer = setTimeout(step, Math.max(5, Math.min(2000, frames[i + 2].ms - frames[i + 1].ms)));
+  };
+  step();
+}
+$("f").onchange = async e => {
+  try {
+    segs = []; frames = []; $("msg").className = "dim";
+    for (const f of [...e.target.files].sort((a, b) => a.name.localeCompare(b.name))) segs.push(parse(await f.arrayBuffer(), f.name));
+    let base = 0;
+    segs.forEach((s, si) => { let last = base; s.frames.forEach(fr => { last = base + (fr.t - s.frames[0].t) * 1000 / s.tps; frames.push({ seg: si, off: fr.off, ms: last }); }); base = last + 100; });
+    $("seek").max = frames.length - 1; $("seek").disabled = false;
+    for (const b of ["play", "png", "webm"]) $(b).disabled = false;
+    $("msg").textContent = `${segs.length} file(s), ${frames.length} frames, ${(frames[frames.length - 1].ms / 1000).toFixed(1)} s, ${segs[0].w} x ${segs[0].h}`;
+    cur = 0; curSeg = -1; show(0);
+  } catch (err) { $("msg").className = "err"; $("msg").textContent = err.message; }
+};
+$("seek").oninput = () => show(+$("seek").value);
+$("play").onclick = play;
+$("png").onclick = () => cv.toBlob(b => save(b, "blackbox-screen.png"));
+$("webm").onclick = async () => {
+  const rec = new MediaRecorder(cv.captureStream(30), { mimeType: "video/webm" }), chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data); rec.onstop = () => save(new Blob(chunks, { type: "video/webm" }), "blackbox-screen.webm");
+  $("webm").disabled = true; $("msg").textContent = "Recording the video in real time ..."; rec.start();
+  show(0); const t0 = performance.now();
+  for (let i = 1; i < frames.length; i++) { const wait = frames[i].ms - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait)); show(i); }
+  rec.stop(); $("webm").disabled = false; $("msg").textContent = "Done.";
+};
+function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+</script>
+</body>
+</html>

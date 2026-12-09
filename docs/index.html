@@ -198,6 +198,7 @@ const ID_ORDER = ["looper", "samplr", "trig", "drone", "mcl"];               // 
 const LABEL = {
   looper: ["BLOOP 45000", ""], samplr: ["SMPLER (with live input)", ""], trig: ["Trigger2MIDI", ""], drone: ["ELIRA-8", ""], mcl: ["MCL (experimental)", ""],
   tools: ["Tools settings", "Adds the machines' settings to the Rec and Clock tabs of Tools"], rec: ["Record onto a pad", "Adds the machines you picked to the pad recorder's Rec Input list"],
+  screenrec: ["Screen recorder", "Records what the Blackbox screen shows to the card (Tools, Clock tab: Screen Rec). Play the files back on the <a href=\"screenrec.html\">screen player</a>. Needs a machine"],
   clkmon: ["MIDI clock monitor", "Counts incoming MIDI clock, to find sync problems. Needs a machine"], crash: ["Restart record", "Notes what happened at the last restart, to help find bugs (shown on BLOOP 45000's SETUP page)"],
 };
 
@@ -294,9 +295,11 @@ const ids = () => ({ parts: ID_ORDER.filter(p => $(p) && $(p).checked), addons: 
 
 function refresh() {
   const sel = ids();
-  $("clkmon").disabled = !sel.parts.length;
-  if (!sel.parts.length) $("clkmon").checked = false;
-  $("clkmon").closest("label").classList.toggle("off", !sel.parts.length);
+  for (const k of ["clkmon", "screenrec"]) {
+    $(k).disabled = !sel.parts.length;
+    if (!sel.parts.length) $(k).checked = false;
+    $(k).closest("label").classList.toggle("off", !sel.parts.length);
+  }
   $("mclnotice").hidden = !($("mcl") && $("mcl").checked);
   const sets = BBApply.resolve(data, sel.parts, sel.addons, sel.core), pr = BBApply.problems(data, sets);
   $("state").innerHTML = pr.length ? `<span class="err">${pr.join("; ")}</span>` : "";

@@ -37,6 +37,7 @@
 #include "lira_chord.h"
 #include "looper.h"
 #include "t2m_bb.h"
+#include "screenrec.h"
 
 #pragma GCC optimize("O2", "no-tree-loop-distribute-patterns")
 
@@ -264,6 +265,7 @@ struct pool {
     float rec[3][2][1024];       /* what the recorder can take instead of the input: [DRONE, LOOPER (the tracks alone), SAMPLR][left, right], the last block */
     float scr[2][1024];          /* the bus as it was before the looper added its audio */
     struct gev ev[GEV_MAX];      /* the recorded gestures */
+    struct screenrec sr;         /* the screen recorder (src/screenrec.c) */
     uint32_t fil[0xc0];          /* a FatFs FIL for bbmod.bin (0x300 bytes: FIL is about 0x250) */
     uint8_t blob[1280];          /* the settings file as written / read */
     struct mlearn ml;            /* MIDI learn (saved in the general file, bbgen.bin) */
@@ -414,6 +416,7 @@ void lira_register(void *table)
     p->ml.gl_n = 0;
     p->ml.cjack = p->ml.cqueue = p->ml.craw = p->ml.cusb = 0;
     p->gen_loaded = 0;
+    screenrec_init(&p->sr);
     p->ml.target = 0xffff;
     struct pg *g = &p->pg;
     for (unsigned i = 0; i < sizeof *g; i++)             /* the allocator's memory is not zeroed: every field starts from 0 */
@@ -2980,6 +2983,7 @@ void lira_save_service(void)
     struct pool *p = pool();
     if (!p)
         return;
+    screenrec_service(&p->sr);
     if (p->ml.sreq) {
         p->ml.sreq = 0;
         crash_bc(BC_FILE, BCF_SAVE);

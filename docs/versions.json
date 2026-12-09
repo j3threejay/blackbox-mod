@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.20",
+ "version": "1.21",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -15,7 +15,7 @@
   "drone": {
    "title": "ELIRA-8",
    "version": "1.4",
-   "code_hash": "5eea59a4e8a1452a"
+   "code_hash": "37536952d69a4aa1"
   },
   "trig": {
    "title": "Trigger2MIDI",
@@ -24,6 +24,12 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-09",
+   "component": "patcher",
+   "version": "1.21",
+   "text": "Screen recorder (Diagnostics): Tools > Clock > Screen Rec writes what the screen shows to the card, played back on a new screen player page"
+  },
   {
    "date": "2026-12-09",
    "component": "patcher",
@@ -265,5 +271,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "56b19f40e550e05b"
+ "code_hash": "1fc3a84e6e7bc126"
 }
