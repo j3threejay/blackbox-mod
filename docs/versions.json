@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.22",
+ "version": "1.23",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -14,8 +14,8 @@
   },
   "drone": {
    "title": "ELIRA-8",
-   "version": "1.4",
-   "code_hash": "37536952d69a4aa1"
+   "version": "1.5",
+   "code_hash": "50e659b76a6761e9"
   },
   "trig": {
    "title": "Trigger2MIDI",
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-09",
+   "component": "patcher",
+   "version": "1.23",
+   "text": "Screen recorder up to about 30 frames a second"
+  },
+  {
+   "date": "2026-12-09",
+   "component": "drone",
+   "version": "1.5",
+   "text": "ELIRA-8: the version no longer covers the knob value shown top left"
+  },
   {
    "date": "2026-12-09",
    "component": "patcher",
@@ -277,5 +289,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "33af9622a1fede9d"
+ "code_hash": "22e2d76c0ff337b1"
 }

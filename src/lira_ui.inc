@@ -419,7 +419,7 @@ static void draw_lira(void)
                                                    {"FAST", "SLOW", "VELOCITY", "MIDI LEARN"}};
     box(1, 1, P->w - 2, TOPBAR, C_BG);
     int learn = lira_ui_learn(0, 0) & 1;
-    text(6, 4, learn ? "MIDI LEARN!" : "ELIRA-8 v" VER_DRONE, learn ? LU_SEL : C_WHITE, 1);
+    text(6, 4, learn ? "MIDI LEARN!" : "ELIRA-8", learn ? LU_SEL : C_WHITE, 1);          /* (the version follows below, only while no knob value is shown there) */
     int last = lira_ui_last(-1);
     q = b;
     *q = 0;
@@ -459,6 +459,8 @@ static void draw_lira(void)
     b[8] = 0;                                                     /* (it must stay clear of the switches) */
     if (!learn)
         text(54, 4, b, *b ? C_WHITE : C_GREY, 1);
+    if (!learn && !*b)
+        text(48, 4, " v" VER_DRONE, C_WHITE, 1);                   /* (the knob value takes this room: 54 px on) */
     draw_load(P->w - 10);                                         /* the overload warning at the right, as on the other pages (looper_page.c draw_load) */
     int mom = lira_ui_momentary(0), sine = lira_ui_chord_get(154), fr = lira_ui_chord_get(157), xs = lira_ui_chord_get(156), gm = lira_ui_chord_get(158);
     /* six switches at the right, 32 px wide every 33, from the right: LATCH / HOLD, TRI / SINE, X:IN / X:MIX / X:ALL, STEP / FREE, REC, BTN */

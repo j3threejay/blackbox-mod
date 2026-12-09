@@ -9,7 +9,7 @@
  * run-length coded: a byte c < 128 = c + 1 pixels follow as they are, c >= 128 = the next pixel repeated c - 127 times). Only tiles whose hash changed are written. A frame
  * too big for the buffer continues in the next capture with the SAME ticks (the player shows them together). A new file every ~30 s (a power cut then loses the open one only: no f_sync here).
  *
- * WHERE IT RUNS: the card task's passes (lira_save_service), the only task that may use the card, at most 10 captures a second, at most 2 KB written a call, in pieces of
+ * WHERE IT RUNS: the card task's passes (lira_save_service), the only task that may use the card, at most 30 captures a second, at most 4 KB written a call, in pieces of
  * 256 bytes (never 512 or more at once: the card driver is only safe with FatFs' own buffers). Any card error stops the recording (state 2) until the setting is Off.
  * It never starts by itself: it needs to have seen the setting Off since boot.
  */
@@ -23,7 +23,7 @@
 #define FF_CLOSE ((int (*)(void *))FN(0x08086d76))
 #define LTDC_L(n, o) (*(volatile uint32_t *)(0x50001084u + (n) * 0x80u + (o)))
 #define DCIMVAC (*(volatile uint32_t *)0xe000ef5cu)
-#define TICKS_FRAME 18u                      /* 187.5 ticks a second: ~10 frames a second */
+#define TICKS_FRAME 6u                       /* 187.5 ticks a second: up to ~30 frames a second (what the card task's passes allow) */
 #define TICKS_SEG   5625u                    /* 30 s */
 #define FA_NEW_W    0x06u                    /* write, create new (FR_EXIST = 8 when the name is taken) */
 
@@ -85,7 +85,7 @@ static void stop(struct screenrec *s)
 
 static int drain(struct screenrec *s)
 {
-    unsigned left = 2048;
+    unsigned left = 4096;
     while (s->wr < s->n && left) {
         unsigned want = s->n - s->wr < 256u ? s->n - s->wr : 256u, w1 = 0;
         int rc = FF_WRITE(s->fil, s->buf + s->wr, want, &w1);
