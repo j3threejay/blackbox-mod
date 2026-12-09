@@ -75,15 +75,29 @@ def service(n=1, dt=20):
 
 
 def decode(data, w=W, h=H, bpp=2):
-    img = bytearray(w * h * bpp); p = 14; frames = []
+    img = bytearray(w * h * bpp); p = 14; frames = []; times = []
+    tw = (w + 15) // 16
     while p + 7 <= len(data) and data[p] == 0xF0:
-        t, cnt = struct.unpack("<IH", data[p + 1:p + 7]); p += 7; frames.append(cnt)
+        t, cnt = struct.unpack("<IH", data[p + 1:p + 7]); p += 7; frames.append(cnt); times.append(t)
         for _ in range(cnt):
-            idx = struct.unpack("<H", data[p:p + 2])[0]; p += 2
-            x0, y0 = idx % 20 * 16, idx // 20 * 16
-            for y in range(16):
-                img[((y0 + y) * w + x0) * bpp:((y0 + y) * w + x0 + 16) * bpp] = data[p:p + 16 * bpp]; p += 16 * bpp
-    return bytes(img), frames, p
+            idx, ln = struct.unpack("<HH", data[p:p + 4]); p += 4
+            x0, y0 = idx % tw * 16, idx // tw * 16
+            tw_, th_ = min(16, w - x0), min(16, h - y0)
+            px, q, end = [], p, p + ln
+            while q < end:
+                c = data[q]; q += 1
+                if c < 128:
+                    for _ in range(c + 1):
+                        px.append(data[q:q + bpp]); q += bpp
+                else:
+                    v = data[q:q + bpp]; q += bpp; px += [v] * (c - 127)
+            assert len(px) == tw_ * th_ and q == end, (len(px), tw_ * th_)
+            for y in range(th_):
+                for x in range(tw_):
+                    o = ((y0 + y) * w + x0 + x) * bpp
+                    img[o:o + bpp] = px[y * tw_ + x]
+            p = end
+    return bytes(img), frames, p, times
 
 
 e.call("screenrec_init", S)
@@ -96,19 +110,20 @@ disk["0:/SCRN0001.BBS"] = b"x"                                     # a file from
 state["setting"] = 1; service(120)
 f = disk.get("0:/SCRN0002.BBS")
 check("the name skips a taken number; created new (mode 6)", f is not None and cur["mode"] == 6, list(disk))
-check("header: BBSC v1, 2 bytes a pixel, RGB565 (2), tile 16, 320 x 240, 187.5 ticks a second", f[:8] == b"BBSC\x01\x02\x02\x10" and struct.unpack("<HHH", f[8:14]) == (320, 240, 3000), f[:14].hex())
-img, frames, p = decode(f)
+check("header: BBSC v2, 2 bytes a pixel, RGB565 (2), tile 16, 320 x 240, 187.5 ticks a second", f[:8] == b"BBSC\x02\x02\x02\x10" and struct.unpack("<HHH", f[8:14]) == (320, 240, 3000), f[:14].hex())
+img, frames, p, times = decode(f)
 check("the first frames carry every tile once and rebuild the buffer exactly", sum(frames) == 300 and img == bytes(e.uc.mem_read(FB, W * H * 2)) and p == len(f), (sum(frames), p, len(f)))
 check("writes come in pieces of at most 256 bytes", max(writes) <= 256, max(writes))
 size = len(f)
 service(40)
+check("a frame that continues keeps its time (the first full image is one moment)", len(set(times)) < len(times) and times[0] == times[1], times[:4])
 check("a still screen writes nothing", len(disk["0:/SCRN0002.BBS"]) == size)
 e.uc.mem_write(FB + (20 * W + 40) * 2, b"\xaa" * 8)                 # inside one tile (row 20, x 40..43 -> tile 1,2)
 service(40)
-f = disk["0:/SCRN0002.BBS"]; img2, frames2, p2 = decode(f)
-check("a change inside one tile writes that one tile (7 + 2 + 512 bytes) and the replay matches", len(f) - size == 7 + 2 + 512 and frames2[-1] == 1 and img2 == bytes(e.uc.mem_read(FB, W * H * 2)), len(f) - size)
+f = disk["0:/SCRN0002.BBS"]; img2, frames2, p2, _t = decode(f)
+check("a change inside one tile writes that one tile (at most 7 + 4 + 520 bytes) and the replay matches", len(f) - size <= 7 + 4 + 520 and frames2[-1] == 1 and img2 == bytes(e.uc.mem_read(FB, W * H * 2)), len(f) - size)
 state["ticks"] += 5700; service(200)
-check("after 30 s: the file is closed and a new one starts with a full frame", "0:/SCRN0002.BBS" in closed and "0:/SCRN0003.BBS" in disk and decode(disk["0:/SCRN0003.BBS"])[1] and sum(decode(disk["0:/SCRN0003.BBS"])[1]) == 300, list(disk))
+check("after 30 s: the file is closed and a new one starts with a full frame", "0:/SCRN0002.BBS" in closed and "0:/SCRN0003.BBS" in disk and sum(decode(disk["0:/SCRN0003.BBS"])[1]) == 300, list(disk))
 ltdc(pf=0, w=160, h=120, bpp=4); service(400)
 check("a change of format (ARGB8888) starts a new file with its own header", "0:/SCRN0004.BBS" in disk and disk["0:/SCRN0004.BBS"][5] == 4, list(disk))
 n_closed = len(closed)
@@ -119,8 +134,15 @@ files = len(disk); service(60)
 check("a card error stops the recording for good: nothing more is written or opened until the setting goes Off", len(writes) == w_after and len(disk) == files, (len(writes), w_after))
 state["setting"] = 0; service(); state["setting"] = 1; service(120)
 check("after Off and On again it records again (a new file)", len(disk) == files + 1, len(disk))
+ltdc(); flat = bytearray(b"\x34\x12" * (W * H))                                  # a UI-like screen: one colour with a few bars and a stripe
+for y in range(40, 60): flat[(y * W + 20) * 2:(y * W + 200) * 2] = b"\xe0\x07" * 180
+for y in range(100, 220, 3): flat[(y * W + 10) * 2:(y * W + 310) * 2] = b"\x1f\x00" * 300
+e.uc.mem_write(FB, bytes(flat))
+state["setting"] = 0; service(); n_files = len(disk); state["setting"] = 1; service(60)
+fl = disk[sorted(disk)[-1]]; fi, ff, fp, _ft = decode(fl)
+check("a flat UI-like screen: the whole first image is under 25 KB, 6x smaller than raw, and decodes exactly", len(disk) == n_files + 1 and len(fl) < 25000 and fi == bytes(flat) and sum(ff) == 300, (len(fl), sum(ff)))
 import os
 if os.environ.get("SR_DUMP"):
-    open(os.environ["SR_DUMP"], "wb").write(disk["0:/SCRN0002.BBS"]); open(os.environ["SR_DUMP"] + ".raw", "wb").write(bytes(e.uc.mem_read(FB, 0)) if False else b"")
+    open(os.environ["SR_DUMP"], "wb").write(fl); open(os.environ["SR_DUMP"] + ".raw", "wb").write(bytes(flat))
 print("fails:", fails)
 sys.exit(1 if fails else 0)

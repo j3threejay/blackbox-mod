@@ -49,12 +49,17 @@ const px = {   // bytes -> [r, g, b]
 function parse(buf, name) {
   const d = new Uint8Array(buf), dv = new DataView(buf);
   if (String.fromCharCode(...d.slice(0, 4)) !== "BBSC") throw new Error(name + ": not a screen recording");
-  const s = { name, d, bpp: d[5], fmt: d[6], tile: d[7], w: dv.getUint16(8, true), h: dv.getUint16(10, true), tps: dv.getUint16(12, true) / 16, frames: [] };
+  const s = { name, d, ver: d[4], bpp: d[5], fmt: d[6], tile: d[7], w: dv.getUint16(8, true), h: dv.getUint16(10, true), tps: dv.getUint16(12, true) / 16, frames: [] };
   if (!px[s.fmt]) throw new Error(name + ": pixel format " + s.fmt + " is not supported yet");
+  const tw = Math.ceil(s.w / s.tile);
   let p = 14;
   while (p + 7 <= d.length && d[p] === 0xF0) {
     const t = dv.getUint32(p + 1, true), n = dv.getUint16(p + 5, true), start = p; p += 7;
-    for (let k = 0; k < n; k++) { const idx = dv.getUint16(p, true); p += 2; const x0 = idx % Math.ceil(s.w / s.tile) * s.tile, y0 = Math.floor(idx / Math.ceil(s.w / s.tile)) * s.tile; p += Math.min(s.tile, s.w - x0) * Math.min(s.tile, s.h - y0) * s.bpp; }
+    for (let k = 0; k < n && p + 4 <= d.length; k++) {
+      const idx = dv.getUint16(p, true); p += 2;
+      if (s.ver >= 2) p += 2 + dv.getUint16(p, true);
+      else { const x0 = idx % tw * s.tile, y0 = Math.floor(idx / tw) * s.tile; p += 2 * 0 + Math.min(s.tile, s.w - x0) * Math.min(s.tile, s.h - y0) * s.bpp; }
+    }
     if (p > d.length) break;                       // a file cut short: the last frame is dropped
     s.frames.push({ off: start, t: t });
   }
@@ -64,10 +69,17 @@ function draw(s, off) {     // paints one frame's tiles on the canvas
   const d = s.d, dv = new DataView(d.buffer), n = dv.getUint16(off + 5, true), tw = Math.ceil(s.w / s.tile); let p = off + 7;
   for (let k = 0; k < n; k++) {
     const idx = dv.getUint16(p, true); p += 2;
-    const x0 = idx % tw * s.tile, y0 = Math.floor(idx / tw) * s.tile, w = Math.min(s.tile, s.w - x0), h = Math.min(s.tile, s.h - y0);
-    const im = ctx.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) { const c = px[s.fmt](d, p + i * s.bpp); im.data.set([c[0], c[1], c[2], 255], i * 4); }
-    ctx.putImageData(im, x0, y0); p += w * h * s.bpp;
+    const x0 = idx % tw * s.tile, y0 = Math.floor(idx / tw) * s.tile, w = Math.min(s.tile, s.w - x0), h = Math.min(s.tile, s.h - y0), m = w * h;
+    let end = p + m * s.bpp;
+    if (s.ver >= 2) { const len = dv.getUint16(p, true); p += 2; end = p + len; }
+    const im = ctx.createImageData(w, h); let i = 0;
+    while (i < m && p < end) {
+      if (s.ver < 2) { const c = px[s.fmt](d, p); im.data.set([c[0], c[1], c[2], 255], i * 4); p += s.bpp; i++; continue; }
+      const c = d[p++];
+      if (c < 128) { for (let j = 0; j <= c && i < m; j++, i++, p += s.bpp) { const q = px[s.fmt](d, p); im.data.set([q[0], q[1], q[2], 255], i * 4); } }
+      else { const q = px[s.fmt](d, p); p += s.bpp; for (let j = 0; j < c - 127 && i < m; j++, i++) im.data.set([q[0], q[1], q[2], 255], i * 4); }
+    }
+    ctx.putImageData(im, x0, y0); p = end;
   }
 }
 let curSeg = -1;
@@ -75,7 +87,9 @@ function show(i) {          // the picture at frame i: replay the segment from i
   const f = frames[i], s = segs[f.seg];
   if (f.seg !== curSeg || i < cur) { if (f.seg !== curSeg) { cv.width = s.w; cv.height = s.h; } curSeg = f.seg; cur = frames.findIndex(x => x.seg === f.seg) - 1; }
   while (cur < i) { cur++; draw(segs[frames[cur].seg], frames[cur].off); }
+  while (i + 1 < frames.length && frames[i + 1].seg === f.seg && frames[i + 1].ms === f.ms) { i++; cur++; draw(segs[frames[cur].seg], frames[cur].off); }
   $("seek").value = i;
+  return i;
 }
 function play() {
   if (timer) { clearTimeout(timer); timer = null; $("play").textContent = "Play"; return; }
@@ -83,8 +97,9 @@ function play() {
   const step = () => {
     let i = +$("seek").value; if (i >= frames.length - 1) i = -1;
     show(i + 1);
-    if (i + 1 >= frames.length - 1) { timer = null; $("play").textContent = "Play"; return; }
-    timer = setTimeout(step, Math.max(5, Math.min(2000, frames[i + 2].ms - frames[i + 1].ms)));
+    const j = +$("seek").value;
+    if (j >= frames.length - 1) { timer = null; $("play").textContent = "Play"; return; }
+    timer = setTimeout(step, Math.max(5, Math.min(2000, frames[j + 1].ms - frames[j].ms)));
   };
   step();
 }

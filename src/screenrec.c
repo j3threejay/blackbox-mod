@@ -5,8 +5,9 @@
  * and no stock drawing code is hooked. The file header says the format; the page (docs/screenrec.html) decodes it. NOT read from the unit yet: which layer
  * and format stock uses (the header records them), whether the buffer is cached (it is invalidated line by line before it is read).
  *
- * FILE: "BBSC", version, bytes a pixel, LTDC format, tile size, width, height, ticks a second x16; then frames: 0xF0, ticks (u32), count (u16), count x (tile index u16, the tile's
- * rows as the buffer has them). Only tiles whose hash changed are written. A new file every ~30 s (a power cut then loses the open one only: no f_sync here).
+ * FILE: "BBSC", version, bytes a pixel, LTDC format, tile size, width, height, ticks a second x16; then frames: 0xF0, ticks (u32), count (u16), count x (tile index u16, length u16, the tile's pixels
+ * run-length coded: a byte c < 128 = c + 1 pixels follow as they are, c >= 128 = the next pixel repeated c - 127 times). Only tiles whose hash changed are written. A frame
+ * too big for the buffer continues in the next capture with the SAME ticks (the player shows them together). A new file every ~30 s (a power cut then loses the open one only: no f_sync here).
  *
  * WHERE IT RUNS: the card task's passes (lira_save_service), the only task that may use the card, at most 10 captures a second, at most 2 KB written a call, in pieces of
  * 256 bytes (never 512 or more at once: the card driver is only safe with FatFs' own buffers). Any card error stops the recording (state 2) until the setting is Off.
@@ -52,7 +53,7 @@ static void put32(struct screenrec *s, uint32_t v) { put16(s, v); put16(s, v >> 
 
 static void header(struct screenrec *s)
 {
-    s->buf[0] = 'B'; s->buf[1] = 'B'; s->buf[2] = 'S'; s->buf[3] = 'C'; s->buf[4] = 1; s->buf[5] = s->bpp; s->buf[6] = s->fmt; s->buf[7] = SR_TILE;
+    s->buf[0] = 'B'; s->buf[1] = 'B'; s->buf[2] = 'S'; s->buf[3] = 'C'; s->buf[4] = 2; s->buf[5] = s->bpp; s->buf[6] = s->fmt; s->buf[7] = SR_TILE;
     s->n = 8;
     put16(s, s->w); put16(s, s->h); put16(s, 3000);
 }
@@ -109,6 +110,48 @@ static uint32_t tile_hash(const struct screenrec *s, unsigned x0, unsigned y0, u
     return h ? h : 1u;
 }
 
+static const volatile uint8_t *pix(const struct screenrec *s, unsigned x0, unsigned y0, unsigned tw, unsigned i)
+{
+    return (const volatile uint8_t *)(s->fb + (y0 + i / tw) * s->pitch + (x0 + i % tw) * s->bpp);
+}
+
+static int same_px(const struct screenrec *s, const volatile uint8_t *a, const volatile uint8_t *b)
+{
+    for (unsigned k = 0; k < s->bpp; k++)
+        if (a[k] != b[k])
+            return 0;
+    return 1;
+}
+
+static void put_px(struct screenrec *s, const volatile uint8_t *a)
+{
+    for (unsigned k = 0; k < s->bpp; k++)
+        s->buf[s->n++] = a[k];
+}
+
+static void encode_tile(struct screenrec *s, unsigned x0, unsigned y0, unsigned tw, unsigned th)
+{
+    unsigned m = tw * th, i = 0;
+    while (i < m) {
+        unsigned r = 1;
+        while (i + r < m && r < 128 && same_px(s, pix(s, x0, y0, tw, i), pix(s, x0, y0, tw, i + r)))
+            r++;
+        if (r >= 2) {
+            s->buf[s->n++] = (uint8_t)(127 + r);
+            put_px(s, pix(s, x0, y0, tw, i));
+            i += r;
+            continue;
+        }
+        unsigned c = 1;                       /* literals up to the next run of two or the end */
+        while (i + c < m && c < 128 && !(i + c + 1 < m && same_px(s, pix(s, x0, y0, tw, i + c), pix(s, x0, y0, tw, i + c + 1))))
+            c++;
+        s->buf[s->n++] = (uint8_t)(c - 1);
+        for (unsigned k = 0; k < c; k++)
+            put_px(s, pix(s, x0, y0, tw, i + k));
+        i += c;
+    }
+}
+
 static void capture(struct screenrec *s, uint32_t now)
 {
     uint32_t cnt_at, count = 0, tx = (s->w + 15u) / 16u, ty = (s->h + 15u) / 16u;
@@ -123,14 +166,14 @@ static void capture(struct screenrec *s, uint32_t now)
         uint32_t hs = tile_hash(s, x0, y0, tw, th);
         if (hs == s->hash[t])
             continue;
-        if (SR_BUF - s->n < 2u + tw * th * s->bpp) { s->more = 1; break; }
+        if (SR_BUF - s->n < 4u + tw * th * s->bpp + (tw * th + 127u) / 128u + 1u) { s->more = 1; break; }
         s->hash[t] = hs;
         put16(s, t);
-        for (unsigned y = 0; y < th; y++) {
-            const volatile uint8_t *p = (const volatile uint8_t *)(s->fb + (y0 + y) * s->pitch + x0 * s->bpp);
-            for (unsigned i = 0; i < tw * s->bpp; i++)
-                s->buf[s->n++] = p[i];
-        }
+        uint32_t len_at = s->n;
+        put16(s, 0);
+        encode_tile(s, x0, y0, tw, th);
+        uint32_t len = s->n - len_at - 2u;
+        s->buf[len_at] = (uint8_t)len; s->buf[len_at + 1] = (uint8_t)(len >> 8);
         count++;
     }
     if (!count) { s->n = cnt_at - 5u; return; }
@@ -141,7 +184,7 @@ void screenrec_init(struct screenrec *s)
 {
     for (unsigned i = 0; i < SR_MAXT; i++)
         s->hash[i] = 0;
-    s->n = s->wr = 0; s->t_last = s->t_seg = 0; s->fb = 0; s->w = s->h = s->pitch = 0; s->bpp = s->fmt = 0;
+    s->n = s->wr = 0; s->t_last = s->t_seg = s->t_frame = 0; s->fb = 0; s->w = s->h = s->pitch = 0; s->bpp = s->fmt = 0;
     s->state = s->armed = s->more = s->open = 0; s->seq = 1;
 }
 
@@ -182,6 +225,8 @@ void screenrec_service(struct screenrec *s)
             FF_CLOSE(s->fil); s->open = 0; s->state = 0;
             return;
         }
-        capture(s, now);
+        if (!s->more)
+            s->t_frame = now;                 /* a frame that continues keeps its time */
+        capture(s, s->t_frame);
     }
 }

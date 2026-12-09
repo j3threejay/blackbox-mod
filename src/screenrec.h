@@ -9,7 +9,7 @@ struct screenrec {
     uint32_t fil[0xc0];                  /* a FatFs FIL (as the pool's own) */
     uint32_t hash[SR_MAXT];              /* per tile, 0 = not sent yet */
     uint32_t n, wr;                      /* bytes in buf / already written */
-    uint32_t t_last, t_seg;              /* looper ticks of the last capture / the segment's start */
+    uint32_t t_last, t_seg, t_frame;              /* looper ticks of the last capture / the segment's start */
     uint32_t fb;
     uint16_t w, h, pitch;
     uint8_t bpp, fmt, state, armed;      /* state 0 idle, 1 recording, 2 failed (until the setting goes Off) */

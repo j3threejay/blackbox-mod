@@ -1,6 +1,6 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.21",
+ "version": "1.22",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
@@ -24,6 +24,12 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-09",
+   "component": "patcher",
+   "version": "1.22",
+   "text": "Screen recorder: compressed tiles (flat colour areas shrink about 20x), the first full image appears at once in the player"
+  },
   {
    "date": "2026-12-09",
    "component": "patcher",
@@ -271,5 +277,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "1fc3a84e6e7bc126"
+ "code_hash": "33af9622a1fede9d"
 }
