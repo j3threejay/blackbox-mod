@@ -1,10 +1,10 @@
 {
  "name": "vctrvctr patcher",
- "version": "1.19",
+ "version": "1.20",
  "machines": {
   "looper": {
    "title": "BLOOP 45000",
-   "version": "1.5",
+   "version": "1.6",
    "code_hash": "25c8ce1b39d947c1"
   },
   "samplr": {
@@ -24,6 +24,18 @@
   }
  },
  "changes": [
+  {
+   "date": "2026-12-09",
+   "component": "patcher",
+   "version": "1.20",
+   "text": "BLOOP 45000's footer tabs are bigger; the page loads its version file fresh"
+  },
+  {
+   "date": "2026-12-09",
+   "component": "looper",
+   "version": "1.6",
+   "text": "Footer tabs as big as SMPLER's; the name is no longer drawn in the footer (it did not fit there)"
+  },
   {
    "date": "2026-12-07",
    "component": "patcher",
@@ -253,5 +265,5 @@
    "text": "Drum triggers to MIDI."
   }
  ],
- "code_hash": "18978c84b65be02d"
+ "code_hash": "56b19f40e550e05b"
 }

@@ -216,7 +216,7 @@ const DESC = {
 
 let VER = {}, MAN = null;
 async function openManual(id) {
-  if (!MAN) { try { MAN = await (await fetch("manual.json")).json(); } catch (e) { return; } }
+  if (!MAN) { try { MAN = await (await fetch("manual.json?v=" + (VER.version || "0"))).json(); } catch (e) { return; } }
   const m = MAN[id] ? { ...MAN[id], intro: DESC[id] + " " + DESC[id + "_open"] + "\n\n" + MAN[id].intro } : { title: "MCL", intro: DESC[id] + " " + DESC[id + "_open"], sheets: [] };
   const v = VER.machines && VER.machines[id] ? ` <span class="ver">v${VER.machines[id].version}</span>` : "";
   $("mtitle").innerHTML = `${m.title} manual${v}`;
@@ -345,7 +345,7 @@ $("f").addEventListener("change", async e => {
   } catch (err) { say("Something went wrong: " + err.message, "err"); }
 });
 
-fetch("versions.json").then(r => r.json()).catch(() => ({})).then(v => VER = v).then(() => fetch("data.json")).then(r => r.json()).then(d => {
+fetch("versions.json?t=" + Date.now()).then(r => r.json()).catch(() => ({})).then(v => VER = v).then(() => fetch("data.json?v=" + (VER.version || "0"))).then(r => r.json()).then(d => {
   data = d;
   if (VER.name) {
     document.title = VER.name;

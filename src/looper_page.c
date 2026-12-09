@@ -160,7 +160,7 @@ const volatile uint8_t looper_full = 1;                           /* the page al
 /* hardware buttons the page can take over: slot numbers */
 enum { B_NONE, B_FX, B_REC, B_BACK, B_STOP, B_PLAY, BTNS };
 
-#define TAB_W      34
+#define TAB_W      58                                              /* the footer tabs are as big as SMPLER's (58 wide, 60 apart) */
 static int rowh(void);
 #define ROW_H      rowh()                  /* SETUP: one option per row, as tall as the page allows (finger sized: 13 .. 18 px) */
 #define OPT_X      84                      /* SETUP: where the choices start */
@@ -1283,8 +1283,6 @@ static void draw_footer(const struct lay *L)
     if (P->mode < M_SMPLR) {
         frame(P->w - 58, L->foot_y + 2, 54, FOOT - 3, C_RAIL, 1);
         text_c(P->w - 58, L->foot_y + 4, 54, "STOCK FX", C_LIGHT, 1);
-        static const char bloop_name[] = "BLOOP 45000 v" VER_LOOPER;      /* the machine and its version (docs/versions.json), left of STOCK FX */
-        text(P->w - 58 - 8 - 6 * (int)(sizeof bloop_name - 1), L->foot_y + 4, bloop_name, C_GREY, 1);
     }
     if (looper_paused() && P->mode < M_SMPLR)             /* (the Looper's own state: not carried onto the other pages) */
         text(x0, L->foot_y + 4, "PAUSE", C_RED, 1);
