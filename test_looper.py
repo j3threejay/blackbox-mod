@@ -495,7 +495,7 @@ check("fader: silence at the bottom of its travel, +6 dB (gain 2) at the top, un
       hit(190, 78)[2] > 1.99 and hit(190, 141)[2] < 0.05 and abs(hit(190, 94)[2] - 1.0) < 0.07, (hit(190, 78)[2], hit(190, 141)[2], hit(190, 94)[2]))
 btn_y = 16 + (224 - 16 - 14 - 2) - 2 - 34
 check("bottom row: the pan dial on the left, REV above MUTE on the right", [hit(245, btn_y + 10)[0], hit(285, btn_y + 4)[0], hit(285, btn_y + 25)[0]] == [3, 4, 5], [hit(245, btn_y + 10), hit(285, btn_y + 4), hit(285, btn_y + 25)])
-check("the top row, the hairlines between columns and the footer are not controls", hit(100, 8)[0] == 0 and hit(78, 100)[0] == 0 and hit(230, 215)[0] == 0)
+check("the top row, the hairlines between columns and the footer are not controls", hit(100, 8)[0] == 0 and hit(78, 100)[0] == 0 and hit(400, 215)[0] == 0)
 
 stock_clear = len(stock)
 
@@ -654,12 +654,12 @@ check("message 7 is not INFO: it goes to the stock handler", appmsg == [(7, 7)],
 
 # ---- tabs: FX and SETUP
 def tab(i):
-    touch("down", 3 + i * 36 + 10, 224 - 5)
-    touch("up", 3 + i * 36 + 10, 224 - 5)
+    touch("down", 3 + i * 60 + 10, 224 - 5)
+    touch("up", 3 + i * 60 + 10, 224 - 5)
 
 
 f = draw(0)
-check("the footer has three tab buttons (MAIN is the cyan one)", sum(1 for x in f if x[2] == 34 and x[3] == 1 and x[4] == 0x1B) == 2 and sum(1 for x in f if x[2] == 34 and x[3] == 1 and x[4] == 0x10) >= 4)
+check("the footer has three tab buttons (MAIN is the cyan one)", sum(1 for x in f if x[2] == 58 and x[3] == 1 and x[4] == 0x1B) == 2 and sum(1 for x in f if x[2] == 58 and x[3] == 1 and x[4] == 0x10) >= 4)
 tab(1)
 check("tapping the FX tab switches the page to FX", e.r8(PAGE + 76) == 1, e.r8(PAGE + 76))
 f = draw(0)
